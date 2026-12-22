@@ -55,6 +55,14 @@ No web login or live endpoint is available yet. The planned evaluator flow creat
 
 Follow [project status on dev](https://github.com/balajiraparti/twiggy-genie/blob/dev/PROJECT_STATUS.md) for feature dependencies, evidence and the next step.
 
+## How it fits together
+
+The checker reads the original files without changing them. It checks IDs first, counts dishes per restaurant, then compares every CSV row with the matching JSON record. It exits with code 1 if a check fails.
+
+Read the [system design](ARCHITECTURE.md) or open [architecture.drawio](architecture.drawio) in diagrams.net. Its four pages cover the planned services, core data model, order approval and design trade-offs.
+
+The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database guide](docs/DATABASE_DESIGN.md) explains the tables, indexes and checkout transactions.
+
 ## AI usage log
 
 | Date | Assistance | Verification |
