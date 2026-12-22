@@ -1,0 +1,66 @@
+# Twiggy Genie
+
+Twiggy Genie is a food ordering assistant in development. The goal is to help diners find food that fits their diet, allergies, budget and delivery window. Diners review the cart before placing a simulated order.
+
+**Current development happens on [dev](https://github.com/balajiraparti/twiggy-genie/tree/dev).** The main branch holds the starting point until the project is ready for release.
+
+## Local setup
+
+Use Git and Python 3.11. The current checker uses only the Python standard library.
+
+```sh
+git clone --branch dev https://github.com/balajiraparti/twiggy-genie.git
+cd twiggy-genie
+```
+
+Download the [original assessment dataset](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip). Extract it so that the files appear in this folder relative to the repository root. The downloaded files stay local.
+
+```text
+1797832421911-twiggy_genie_v1/
+  twiggy_genie_v1/
+    dishes.csv
+    dishes.json
+    intents.json
+    restaurants.csv
+    restaurants.json
+    README.md
+```
+
+Run these commands from the repository root on dev.
+
+```sh
+python backend/check_dataset.py
+python -B -m unittest discover -s backend/tests -v
+```
+
+Expect 120 restaurants, 3,000 dishes and 40 intent IDs. The checker verifies that each menu contains 25 dishes and that the CSV files match the JSON. To check a different location, pass the folder containing the JSON files to the first command. The tests use the folder shown above.
+
+## Environment
+
+The checker needs no keys. [.env.example](.env.example) lists proposed settings for future services. When those services are available, copy it to .env locally and fill in only the settings you need. Keep credentials out of Git, screenshots and logs.
+
+## Test logins and evaluation
+
+No web login or live endpoint is available yet. The planned evaluator flow creates a fresh test user through POST /api/eval/token and uses the returned bearer token at /mcp. Instructions for a working test account and measured agent results will appear here once verified. The dataset tests do not measure agent performance.
+
+## Feature status
+
+| Area | Current status on dev |
+|---|---|
+| Local dataset checker | Implemented with seven tests |
+| Database, account and profile | Planned |
+| Search, carts and simulated orders | Planned |
+| MCP server and Genie chat | Planned |
+| Activity tab, evaluation runner and deployment | Planned |
+
+Follow [project status on dev](https://github.com/balajiraparti/twiggy-genie/blob/dev/PROJECT_STATUS.md) for feature dependencies, evidence and the next step.
+
+## AI usage log
+
+| Date | Assistance | Verification |
+|---|---|---|
+| 2026-12-22 | ChatGPT and Codex helped inspect the dataset, draft the product and system designs, write the Python checker and tests, and prepare the repository documentation. | Checked the local catalogue and ran seven tests. The proposed services still need implementation and integration tests. |
+
+## Development workflow
+
+Work on one feature at a time on dev. Test each change, update the relevant guides and project status, then commit and push it separately. Keep main unchanged until the final release review.

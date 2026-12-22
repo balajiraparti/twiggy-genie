@@ -1,0 +1,37 @@
+# Local configuration and private material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.sqlite*
+*.dump
+# Downloaded assessment data
+/1797832421911-twiggy_genie_v1/
+/twiggy_genie_v1/
+*.zip
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# Web and local tools
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.drawio.bkp
+.drafts/
