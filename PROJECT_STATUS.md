@@ -1,0 +1,98 @@
+# Twiggy Genie | Project status
+
+**Updated 2026-12-22 · 1 of 40 core features verified · 0 in progress · 0 blocked**
+
+**Next up — F02, local FastAPI service.** Start the server locally, return 200 from /healthz and 503 from /readyz until storage is configured. Verify both responses with tests. Keep database setup in F03.
+
+**What works today.** The local integrity checker reads the supplied files. The product has no running API, database, MCP server, agent, dashboard or deployment yet. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
+
+## How to use this tracker
+
+This file is the source of truth for implementation status. The [PRD](PRD.md) defines behaviour and the [implementation plan](docs/superpowers/plans/2026-12-22-twiggy-genie.md) provides detailed work packages T1–T10. Their dates are estimates. Each feature below has a stable ID, prerequisites and an observable check. A count of completed features does not estimate remaining hours or assessment points.
+
+- **Planned** means queued. **Ready** means selected to start. **In progress** means active work. **Blocked** requires a reason and an unblock action. **Done** requires passing checks and evidence.
+- Work on one feature at a time. Update its row, summary, next action and dated log in the same change. Reopen a row if a regression invalidates its evidence. Add new features with fresh IDs and adjust the denominator.
+- Use the real implementation when testing integrations. Drafts, mockups and fixtures alone cannot close an integration row. Record local and deployed results separately.
+- IDs indicate a suggested sequence. Dependencies determine which features can be built independently. Do not expose unfinished checkout flows publicly.
+
+## Core implementation
+
+### Foundation and identity · T1–T2
+
+| ID | Feature | State | Needs | Completion check and evidence |
+|---|---|---|---|---|
+| F01 | Dataset integrity checker | Done | — | Verify IDs, menus and CSV parity. [Code](backend/check_dataset.py) · [7 tests](backend/tests/test_dataset.py) |
+| F02 | Local FastAPI service | Ready | — | Start locally and test liveness, readiness and safe error responses |
+| F03 | Postgres connection and migrations | Planned | F02 | Upgrade a disposable database from empty and verify readiness failures |
+| F04 | Catalogue import | Planned | F01 F03 | Import twice with stable IDs, then roll back an invalid import |
+| F05 | Evaluator identity | Planned | F03 | Two identical POST /api/eval/token calls create distinct owners and empty carts |
+| F06 | MCP transport | Planned | F02 F05 | Test exact /mcp route, discovery, invalid bearer rejection and a scoped test client |
+| F07 | Auth0 login and logout | Planned | F02 F03 | Exercise callback, denied access, logout and session isolation |
+| F08 | MCP OAuth grants | Planned | F06 F07 | Inspector completes PKCE and rejects wrong audience and missing scopes |
+| F09 | Profile service | Planned | F05 | Save and restore preferences, validate all four diets and reject stale revisions |
+
+### Catalogue and cart · T3–T4
+
+| ID | Feature | State | Needs | Completion check and evidence |
+|---|---|---|---|---|
+| F10 | Diet and allergen policy | Planned | F01 | Reject conflicting tags including egg in nonveg dishes and preserve Jain rules |
+| F11 | Travel and ETA | Planned | F01 | Test demo location, 5 km travel and the exact 30-minute boundary |
+| F12 | Search and menu | Planned | F04 F09 F10 F11 | Verify combined filters, closed menus, stable pagination and untrusted descriptions |
+| F13 | MCP catalogue tools | Planned | F06 F12 | Call search_restaurants and get_menu as two different users |
+| F14 | Add and view cart | Planned | F12 | Return correct totals and reject unsafe additions and foreign reads |
+| F15 | Cart edits | Planned | F14 | Set, remove, clear and atomically swap. Reject conflicting versions |
+| F16 | Budget and replacement offers | Planned | F15 | Require separate approval for exceptions and restaurant changes |
+| F17 | MCP cart tools | Planned | F06 F16 | Verify add_to_cart and view_cart with retries and rejected writes |
+
+### Checkout and orders · T5–T6
+
+| ID | Feature | State | Needs | Completion check and evidence |
+|---|---|---|---|---|
+| F18 | Order preview | Planned | F16 | Bind the five-minute review to exact terms. Invalidate after edits or profile changes |
+| F19 | Atomic order placement | Planned | F18 | Reject replay, stale terms and missing approval. Race two requests and recover one receipt. Block high totals until F20 |
+| F20 | High-value approval | Planned | F19 | Verify one approval at ₹2,000 and two distinct stages at ₹2,001 |
+| F21 | Tracking simulator | Planned | F19 | Test all five states and restart recovery with a controlled clock |
+| F22 | Cancellation | Planned | F21 | Test owner isolation, repeats and the 44/45 second boundary |
+| F23 | MCP order tools | Planned | F06 F20 F22 | Exercise preview_order, place_order, track_order and cancel_order |
+| F24 | External client journey | Planned | F08 F13 F17 F23 | Demonstrate eight tools, evaluator and OAuth flows, and a blocked unsafe order |
+
+### Genie and dashboard · T7–T8
+
+| ID | Feature | State | Needs | Completion check and evidence |
+|---|---|---|---|---|
+| F25 | Conversation storage | Planned | F09 | Restore owner history, deduplicate turns and delete chat without losing orders |
+| F26 | Genie MCP client | Planned | F08 F13 | Connect a user-scoped client and verify discovery without credential leakage |
+| F27 | Search and clarification | Planned | F25 F26 | Use Gemini and LangGraph to resolve constraints and ask one question when ambiguous |
+| F28 | Conversational cart edits | Planned | F17 F27 | Test make it two, swaps and retained preferences across turns |
+| F29 | Consent controller | Planned | F23 F28 | Test decline, edits, second approval, injected text and no autonomous placement |
+| F30 | Chat event stream | Planned | F27 | Verify typed SSE, stop, fragmented frames and snapshot recovery |
+| F31 | Activity storage and API | Planned | F25 F30 | Check sanitized traces, cursor backfill and owner isolation |
+| F32 | Web shell and profile | Planned | F07 F09 | Sign in, complete onboarding and restore the correct account |
+| F33 | Streaming chat UI | Planned | F30 F32 | Show real cards, clarification, stop and reconnect on mobile and desktop |
+| F34 | Activity tab | Planned | F31 F33 | Inspect decisions and tool results without rerunning a turn |
+| F35 | Live cart UI | Planned | F17 F32 | Test drawer, edits and external changes against committed versions |
+| F36 | Checkout UI | Planned | F29 F33 F35 | Show terms, confirm, decline and recover an uncertain receipt |
+| F37 | Orders UI | Planned | F36 | Track, cancel and restore order history after sign-in |
+
+### Verification and release · T9–T10
+
+| ID | Feature | State | Needs | Completion check and evidence |
+|---|---|---|---|---|
+| F38 | Evaluation runner | Planned | F29 F30 | Run at least 25 original cases, target 40. Record success, violations, calls, latency and cost |
+| F39 | CI and deployment | Planned | F24 F34 F37 | Run clean builds, browser tests, migrations and public incognito smoke checks |
+| F40 | Submission evidence | Planned | F38 F39 | Verify public repo history, live URL, README, architecture, AI log and walkthrough evidence |
+
+## Design references
+
+The [dataset audit](DATASET_ANALYSIS.md), [architecture](ARCHITECTURE.md), [API](docs/API_DESIGN.md), [database](docs/DATABASE_DESIGN.md), [dashboard](docs/DASHBOARD_SYSTEM_DESIGN.md), [OAuth](docs/MCP_OAUTH.md), [streaming](docs/GENIE_STREAMING.md) and [Activity](docs/ACTIVITY_TAB.md) designs exist. They are separate from delivery evidence.
+
+## Optional backlog
+
+After core checks pass, consider push tracking, opt-in repeat orders and Hinglish support. Voice, group orders and weather suggestions remain deferred. Optional items do not affect the core count.
+
+## Work log
+
+| Date | Feature | Change and verification | Follow-up |
+|---|---|---|---|
+| 2026-12-22 | F01 | From workspace root, `python backend/check_dataset.py` verified 120 restaurants, 3,000 dishes, 25 per menu, both CSV mirrors and 40 intent IDs. `python -B -m unittest discover -s backend/tests -v` passed 7/7. | F02. Full field validation belongs to import. No agent evaluations run yet. |
+| 2026-12-22 | F40 preparation | Created public main and dev branches. Added [setup and AI usage](README.md), [.env.example](.env.example) and [editable architecture](architecture.drawio). Rechecked F01 with seven passing tests. | Keep publishing each reviewed change separately on dev. Complete live login and evaluation evidence before release. |
