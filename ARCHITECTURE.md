@@ -122,7 +122,7 @@ Use profile city by default. A conflicting requested city prompts a profile upda
 2. For this simulation use Haversine distance in km and assumed 20 km/h. Travel minutes equal ceil(distance × 60 / 20). ETA equals max prep plus travel. Example: 5 km and 15 minutes prep gives 30 minutes. Compute fallback coordinates as the mean of the 20 seeded restaurants per city. Show “city estimate” and allow manual correction.
 3. Load the owner-scoped conversation and deduplicate turn_id. Route pending consent, edits and cancellation decisions first. Gemini extracts intent and constraints into validated fields. Persist explicit restrictions across follow-ups until deliberately changed. Resolve “it” from a unique prior reference. Clarify ambiguity once per turn.
 4. LangGraph nodes follow load → interpret → clarify or select allowed tools → call MCP → validate result → render or wait. Stop on missing input. Limit each turn to eight tool calls and two identical failed reads. Never autonomously retry a write without the same idempotency key. The consent node exclusively controls placement in Genie. Withhold placement from free-form model tool selection.
-5. Follow the [streaming contract](docs/GENIE_STREAMING.md) for typed tool events, result cards, snapshot recovery, private previews and tracking. Project the same sanitized events into [Activity](docs/ACTIVITY_TAB.md) and Chat. Switching tabs never repeats a turn.
+5. Follow the [streaming contract](docs/GENIE_STREAMING.md) for typed tool events, selectable dish names, snapshot recovery, private previews and tracking. Project the same sanitized events into [Activity](docs/ACTIVITY_TAB.md) and Chat. Switching tabs never repeats a turn.
 
 ## 7. Checkout transaction and simulator
 

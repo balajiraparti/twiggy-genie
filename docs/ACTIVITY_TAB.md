@@ -49,7 +49,7 @@ On mobile, show a single timeline column, horizontal filter chips, a sticky cart
 | Guardrail | Passed or blocked rule, affected item, corrective action | Commerce validation result |
 | Cart | Before and after quantities, price, total and revision | Committed server response |
 | Consent | Review shown, declined, stale, expired, first approval or second approval required | Server consent state machine |
-| Output | Final displayed response and linked cards, or interrupted partial answer labelled incomplete | Rendered user-visible message |
+| Output | Final displayed response and linked dish names, or interrupted partial answer labelled incomplete | Rendered user-visible message |
 | Order | Receipt reference and verified status changes | Committed receipt or track_order response |
 | Error | Failed phase, safe reason, retry status and recovery outcome | Typed exception mapping |
 

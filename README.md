@@ -68,6 +68,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | Date | Assistance | Verification |
 |---|---|---|
 | 2026-12-22 | ChatGPT and Codex helped inspect the dataset, draft the product and system designs, write the Python checker and tests, and prepare the repository documentation. | Checked the local catalogue and ran seven tests. The proposed services still need implementation and integration tests. |
+| 2026-12-23 | Google Stitch and Codex helped design the desktop and mobile ordering flows. | Checked the design inventory and removed per-dish photographs. Suggestions show names first. Live interactions remain untested. |
 
 ## Development workflow
 

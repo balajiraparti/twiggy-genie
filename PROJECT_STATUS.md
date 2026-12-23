@@ -1,6 +1,6 @@
 # Twiggy Genie | Project status
 
-**Updated 2026-12-22 · 1 of 40 core features verified · 0 in progress · 0 blocked**
+**Updated 2026-12-23 · 1 of 40 core features verified · 0 in progress · 0 blocked**
 
 **Next up — F02, local FastAPI service.** Start the server locally, return 200 from /healthz and 503 from /readyz until storage is configured. Verify both responses with tests. Keep database setup in F03.
 
@@ -68,7 +68,7 @@ This file is the source of truth for implementation status. The [PRD](PRD.md) de
 | F30 | Chat event stream | Planned | F27 | Verify typed SSE, stop, fragmented frames and snapshot recovery |
 | F31 | Activity storage and API | Planned | F25 F30 | Check sanitized traces, cursor backfill and owner isolation |
 | F32 | Web shell and profile | Planned | F07 F09 | Sign in, complete onboarding and restore the correct account |
-| F33 | Streaming chat UI | Planned | F30 F32 | Show real cards, clarification, stop and reconnect on mobile and desktop |
+| F33 | Streaming chat UI | Planned | F30 F32 | Show dish names only in suggestions, expand details on selection, clarify, stop and reconnect on mobile and desktop |
 | F34 | Activity tab | Planned | F31 F33 | Inspect decisions and tool results without rerunning a turn |
 | F35 | Live cart UI | Planned | F17 F32 | Test drawer, edits and external changes against committed versions |
 | F36 | Checkout UI | Planned | F29 F33 F35 | Show terms, confirm, decline and recover an uncertain receipt |
@@ -96,3 +96,4 @@ After core checks pass, consider push tracking, opt-in repeat orders and Hinglis
 |---|---|---|---|
 | 2026-12-22 | F01 | From workspace root, `python backend/check_dataset.py` verified 120 restaurants, 3,000 dishes, 25 per menu, both CSV mirrors and 40 intent IDs. `python -B -m unittest discover -s backend/tests -v` passed 7/7. | F02. Full field validation belongs to import. No agent evaluations run yet. |
 | 2026-12-22 | F40 preparation | Created public main and dev branches. Added [setup and AI usage](README.md), [.env.example](.env.example) and [editable architecture](architecture.drawio). Rechecked F01 with seven passing tests. | Keep publishing each reviewed change separately on dev. Complete live login and evaluation evidence before release. |
+| 2026-12-23 | F32–F37 design | Reviewed the [dashboard design](docs/DASHBOARD_SYSTEM_DESIGN.md) in Stitch. Verified 19 desktop and 6 mobile frames. Replaced photo recommendations with selectable dish names. | Mockups only. Verify with real tools and browser tests when the UI is implemented. |

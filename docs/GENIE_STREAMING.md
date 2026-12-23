@@ -36,7 +36,7 @@ On mobile, keep a sticky cart summary above the composer. Open an accessible dra
 | Ready | Greeting, profile chips, example requests, current cart | Send a message, edit profile or cart |
 | Running | Acknowledge the message, show active tool and elapsed time | Stop generation or wait. Serialize conflicting edits per cart |
 | Clarification | One specific question and selectable replies | Answer in text or choose a chip. No automatic cart write |
-| Results | Up to three verified cards, why they matched, declared allergens | Add, compare, show more or refine |
+| Results | Up to three dish names, with no thumbnails | Select a name to inspect price, allergens and details before adding. Show more or refine |
 | Cart changed | Server quantities, recalculated total and blockers | Edit, clear, review. Old confirmation controls disappear |
 | Awaiting approval | Itemized order, destination summary, ETA, expiry, Confirm / Edit / Decline | Direct affirmative or button for this review only |
 | Second approval | “Your total is ₹2,286. Confirm this amount?” | A distinct affirmative turn or decline. A double click cannot satisfy both stages |
@@ -82,11 +82,11 @@ Every data frame has schema_version, conversation_id, turn_id, monotonically inc
 | output, order_status | Redacted final answer or verified state change | Reconcile the timeline without duplicating Chat text |
 | tool_started | call_id, tool, safe summary | Open running activity row |
 | tool_finished | call_id, outcome, duration_ms, safe result summary | Complete the matching row, including errors |
-| results | eligible cards, next cursor | Render cards using stable dish IDs |
+| results | eligible dishes, next cursor | Render only dish names initially. Keep stable dish IDs for selection and details |
 | clarification | question, optional choices | Finish this turn awaiting input |
 | cart_updated | server cart and version | Apply only a newer committed revision for the active cart |
 | preview | public review reference, stage, expiry, total, lines, destination summary | Render trusted controls. Resolve private confirmation ID on server |
-| text_delta | display text | Append in sequence. Keep prior validated cards visible |
+| text_delta | display text | Append in sequence. Keep prior validated suggestions visible |
 | receipt | order_id, status, cart reference | Replace approval controls and refresh active cart |
 | error | safe code, message, recovery action | Retain prior committed state |
 | done | outcome, latest revision, next expected action | End busy state exactly once on a healthy connection |

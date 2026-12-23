@@ -20,6 +20,20 @@ The PRD governs product behaviour. The architecture defines the eight MCP tools 
 
 ## 2. Navigation and screen composition
 
+### Visual direction
+
+The first Stitch study uses Curry Leaf & Mango. The homepage leads with an editable meal request, a single Ask Genie action and a close photograph of masala dosa. On mobile the prompt comes before the photograph.
+
+| Role | Design target |
+|---|---|
+| Page and panels | Porcelain #FAFBF5 and white |
+| Headings, focus and primary controls | Curry Leaf #095743 with white button text |
+| Reading text | Forest Ink #152C25 |
+| Selection and accents | Pistachio #E1F3E6 for selections and Mango #FFB53D for small accents with dark text |
+| Type | Bricolage Grotesque for headings and DM Sans for reading, prices and controls |
+
+The private Stitch canvas contains design studies. Use the API and PRD for live data and decisions. Example photos, prices and delivery times in the mockups are illustrative. Keep allergen labels visible and distinguish a cart edit, budget change, order review and final approval.
+
 | Browser route | Purpose | Initial data and recovery |
 |---|---|---|
 | / | Welcome or resume | Resolve session, then onboarding or latest accessible conversation |
@@ -61,7 +75,7 @@ Example after a selection, assuming 12 minutes of simulated travel. No order exi
 
 **Profile.** Auth0 supplies login and recovery. Require a supported city, delivery address and manual coordinates or explicit demo location, diet and a confirmed allergen selection, including an explicit “none”. Show the saved budget and this cart's cap separately. Reject unsupported restrictions with a clear explanation. Saving a material change invalidates review and marks incompatible lines for removal.
 
-**Chat.** Show example prompts on an empty transcript. Display the interpreted constraints and at most three matching cards with restaurant, dish, both ratings, price, ETA, spice, diet, allergen tags and Add. “Show more” uses the previous search cursor and filter fingerprint. Changed filters invalidate that cursor. A closed restaurant's menu remains inspectable with ordering disabled. Resolve selection by dish ID even when two names and prices match.
+**Chat.** Show example prompts on an empty transcript. Display the interpreted constraints and up to three selectable dish names. Selecting a name reveals details including allergens, price and the Add action. Use no per-dish images in chat, menus, discovery, cart or history. Keep the homepage photograph as a single brand image. “Show more” uses the previous search cursor and filter fingerprint. Changed filters invalidate that cursor. A closed restaurant's menu remains inspectable with ordering disabled. Resolve selection by dish ID even when two names and prices match.
 
 **Activity.** Group safe events by turn. Show actual tool calls, rule outcomes, redacted arguments, results, elapsed time and final output. Filters and copy actions operate on sanitized fields. Count completed unread rows rather than tokens. Link back to the relevant message. A pending approval links to review. The timeline has no mutation controls. See [Activity event and privacy specification](ACTIVITY_TAB.md).
 
@@ -100,7 +114,7 @@ The browser talks to its own origin. FastAPI resolves ownership, handles the Aut
 |---|---|
 | web/src/app/ | Authenticated shell, routing, boundaries, responsive layout and focus |
 | web/src/api/ | Typed request adapter, incremental UTF-8 decoder, frame validation, turn store and recovery |
-| web/src/chat/ and activity/ | Transcript, result cards, composer, paired tool rows, filters and safe details |
+| web/src/chat/ and activity/ | Transcript, dish names and details, composer, paired tool rows, filters and safe details |
 | web/src/cart/ and orders/ | Cart edits, review stages, reconciliation, receipt, timeline and cancellation |
 | web/src/auth/ and profile/ | Session restoration, sign-in, scope requests, profile revision and sign-out |
 | backend/app/api/ | Browser endpoints, authorization, schema validation, request IDs and error mapping |
@@ -189,7 +203,7 @@ sequenceDiagram
     G-->>R: progress and interpretation
     G->>M: search_restaurants with constraints
     M-->>G: Eligible matches
-    G-->>R: Tool outcome, cards, text and done
+    G-->>R: Tool outcome, dish names, text and done
     U->>R: Add D0452
     R->>G: Versioned action and request ID
     G->>M: add_to_cart
@@ -200,7 +214,7 @@ sequenceDiagram
 
 1. On a warm start, resolve the session before rendering private data. Load profile, recent conversations and view_cart concurrently as grants permit. A failed Activity read must not hide a committed cart.
 2. Deduplicate accepted turns. Gemini produces validated intent fields. LangGraph checks missing information, exclusions and context before selecting a permitted tool. Limit to eight tool calls per turn. Ask one clarification when a line or preference is ambiguous.
-3. For the Bengaluru example use max_total 299, veg, no peanut, spice at least 4 and ETA at most 30. D0452 lists soy and needs 15 minutes prep. Exclude it for a soy allergy or travel above 15 minutes. Compute travel and availability in commerce. The card displays the returned estimate and its location basis.
+3. For the Bengaluru example use max_total 299, veg, no peanut, spice at least 4 and ETA at most 30. D0452 lists soy and needs 15 minutes prep. Exclude it for a soy allergy or travel above 15 minutes. Compute travel and availability in commerce. The expanded detail displays the returned estimate and its location basis.
 4. Decode POST response frames incrementally using the [stream contract](GENIE_STREAMING.md). Apply transport frames by turn_id and seq. Use trace_seq only for durable events. Keep text deltas ephemeral. Batch visible text updates per animation frame. Ignore duplicate frames and reconcile gaps before presenting definitive outcomes.
 5. Direct controls use the same trace mapper. A manual edit gets a synthetic interaction ID and safe trace records without a Gemini call. The response carries the latest trace cursor. Fetch missing rows after the last locally contiguous cursor. Maintain a single stream owner above the two tabs.
 6. On Stop, signal cancellation and close the local stream. On unexpected disconnect fetch the turn snapshot, trace delta, current cart and unresolved operations. Back off at 1, 2, 4 and 8 seconds, then offer manual refresh. Never resubmit a purchase to repair a transcript.

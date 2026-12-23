@@ -71,7 +71,7 @@ Send Authorization: Bearer <opaque-test-bearer> on each /mcp request. Every succ
 
 ### Pagination
 
-Use opaque cursor pagination. Default search and lists to 20, menu to 25, activity and transcript to 50. Accept 1–100 and reject invalid limits. The UI displays at most three suggestion cards at once. A search page of restaurants is distinct from a group of cards.
+Use opaque cursor pagination. Default search and lists to 20, menu to 25, activity and transcript to 50. Accept 1–100 and reject invalid limits. The UI displays at most three dish names at once. A search page of restaurants is distinct from a group of suggestions.
 
 | Collection | Stable order and cursor contents |
 |---|---|
