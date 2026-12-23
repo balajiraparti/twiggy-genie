@@ -1,31 +1,14 @@
 """Use only a disposable server with CREATE DATABASE privileges."""
 
-import os
 import json
-from uuid import uuid4
-from pathlib import Path
 import shutil
+
 import psycopg
-from psycopg.conninfo import make_conninfo
-from psycopg import sql
 import pytest
-from backend.db import initialize, seed, connect, DEFAULT
-from backend.main import app
 from fastapi.testclient import TestClient
 
-
-@pytest.fixture(scope="session")
-def isolated():
-    url = os.getenv("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("TEST_DATABASE_URL required")
-    name = "test_" + uuid4().hex
-    with psycopg.connect(url, autocommit=True) as admin:
-        admin.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
-        try:
-            yield make_conninfo(url, dbname=name)
-        finally:
-            admin.execute(sql.SQL("drop database {}").format(sql.Identifier(name)))
+from backend.db import DEFAULT, connect, initialize, seed
+from backend.main import app
 
 
 def test_storage(isolated, monkeypatch, tmp_path):

@@ -66,13 +66,14 @@ To check the UI run `npm run build`, then `npx playwright install chromium` and 
 
 ## FastAPI commerce service
 
-Use Python 3.11 and PostgreSQL. Keep the root .env private. Set DATABASE_URL to your Postgres connection URI. For Supabase use the session pooler URI with the database password URL-encoded and sslmode=require. A Supabase API key cannot replace the database URI. Use a separate disposable database for tests.
+Use Python 3.11 and PostgreSQL. Keep the root .env private. Set DATABASE_URL or SUPABASE_CONNECTION_URI to your Postgres connection URI. DATABASE_URL takes priority. For Supabase use the session pooler URI with the database password URL-encoded and sslmode=require. A Supabase API key cannot replace the database URI. Use a separate disposable database for tests.
 
 ```powershell
 python -m venv backend/.venv
 backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
 backend/.venv/Scripts/python.exe -m backend.db init
 backend/.venv/Scripts/python.exe -m backend.db seed
+$env:ENABLE_EVAL_TOKENS = "true"
 backend/.venv/Scripts/python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -82,19 +83,38 @@ Set TEST_DATABASE_URL in the shell to a **local test server** with permission to
 
 ## Environment
 
-The checker needs no keys. [.env.example](.env.example) lists proposed settings for future services. When those services are available, copy it to .env locally and fill in only the settings you need. Keep credentials out of Git, screenshots and logs.
+The checker needs no keys. [.env.example](.env.example) lists the database and token settings plus future service settings. Auth0 and LLM keys are unnecessary for commerce testing. Keep credentials out of Git, screenshots and logs.
 
 ## Test logins and evaluation
 
-**Planned contract, currently unavailable.** Once the API is running, set TWIGGY_API_URL to the API origin and request a fresh synthetic user in PowerShell. The web preview cannot issue tokens.
+With FastAPI running, request a synthetic user in a second PowerShell window. Test issuance is off by default. Enable it only in a controlled demo environment. Tokens expire after 24 hours. Keep using the same token for that user's cart and history. No passwords, agent or MCP client are involved.
 
 ```powershell
+$env:TWIGGY_API_URL = "http://127.0.0.1:8000"
 $profile = @{ diet = "veg"; allergens = @("peanut"); city = "Bengaluru"; budget = 500 }
 $reply = Invoke-RestMethod -Method Post -Uri "$env:TWIGGY_API_URL/api/eval/token" -ContentType "application/json" -Body ($profile | ConvertTo-Json)
 $headers = @{ Authorization = "Bearer $($reply.token)" }
 ```
 
-Use those headers with a Streamable HTTP MCP client at `$env:TWIGGY_API_URL/mcp`. Keep the same token across turns for that test user. Each new token request starts a separate user. Never publish tokens. See the [API contract](docs/API_DESIGN.md) for the eight tools. No live agent results are available yet.
+Use the Authorization header on the REST routes below. Alternatively use Swagger's **Authorize** with just the token. Never publish tokens or confirmation IDs.
+
+```powershell
+$api = "$env:TWIGGY_API_URL/api"
+Invoke-RestMethod "$api/restaurants?cuisine=Chinese&veg_only=true&max_price=300&min_rating=4&max_eta_minutes=60" -Headers $headers
+Invoke-RestMethod "$api/restaurants/R019/menu" -Headers $headers
+$cart = Invoke-RestMethod "$api/cart/items" -Method Post -Headers $headers -ContentType application/json -Body '{"dish_id":"D0452","quantity":1,"expected_version":0,"request_id":"add1"}'
+$review = Invoke-RestMethod "$api/orders/preview" -Method Post -Headers $headers -ContentType application/json -Body (@{expected_version=$cart.version; request_id="preview1"} | ConvertTo-Json)
+$review | Select-Object restaurant_name,lines,total,eta_minutes,destination_summary,expires_at
+```
+
+Only after reviewing the terms and deciding to confirm this ₹286 simulated order, run the following. The example uses one stage. Above ₹2,000 show the new challenge and wait for a second approval with the new confirmation ID.
+
+```powershell
+$order = Invoke-RestMethod "$api/orders" -Method Post -Headers $headers -ContentType application/json -Body (@{confirmation_id=$review.confirmation_id; request_id="place1"} | ConvertTo-Json)
+Invoke-RestMethod "$api/orders/$($order.order_id)" -Headers $headers
+```
+
+See the [commerce route guide](docs/COMMERCE.md) for cart edits, approval offers, tracking, cancellation and retries. The React preview is independent. No MCP or agent endpoints run in this service.
 
 ## Feature status
 
@@ -105,7 +125,7 @@ Use those headers with a Streamable HTTP MCP client at `$env:TWIGGY_API_URL/mcp`
 | UI2 · Chat, discovery, Activity and cart | Local preview only |
 | UI3 · Order review, approvals, tracking and receipts | Local preview only |
 | Postgres schema and seed | Verified locally and imported into Supabase |
-| Search, carts and simulated orders | Planned |
+| Evaluator profiles, search, carts and simulated orders | FastAPI with Postgres. Verified locally and smoke-tested against Supabase |
 | MCP server and Genie chat | Planned |
 | Activity API, evaluation runner and deployment | Planned |
 
@@ -115,7 +135,7 @@ Follow [project status on dev](https://github.com/balajiraparti/twiggy-genie/blo
 
 The checker reads the original files without changing them. It checks IDs first, counts dishes per restaurant, then compares every CSV row with the matching JSON record. It exits with code 1 if a check fails.
 
-Read the [system design](ARCHITECTURE.md) or open [architecture.drawio](architecture.drawio) in diagrams.net. Its five pages cover the planned services, core data model, order approval, design trade-offs and [Genie memory pattern](memory-pattern.md). Persistent memory and vector search are planned. The preview clears its session on refresh.
+Read the [system design](ARCHITECTURE.md) or open [architecture.drawio](architecture.drawio) in diagrams.net. The first five pages cover the planned services, core data model, order approval, design trade-offs and [Genie memory pattern](memory-pattern.md). Page six shows the implemented commerce API. Persistent memory and vector search are planned. The preview clears its session on refresh.
 
 The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database guide](docs/DATABASE_DESIGN.md) explains the tables, indexes and checkout transactions.
 
@@ -131,6 +151,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-23 | Codex adapted Stitch UI3 · Order review, approvals, tracking and receipts. | Build passed and 10 browser checks passed with demo state. |
 | 2026-12-23 | Codex designed the agent memory layers and compared pgvector with Chroma. | Checked documentation links, tool names and diagram structure. No runtime integration tested. |
 | 2026-12-23 | Codex implemented FastAPI health checks, psycopg setup and transactional import. | Nine tests passed. Checked Supabase counts and local HTTP probes. |
+| 2026-12-23 | Codex implemented and tested the bearer-authenticated commerce routes. | 23 tests passed on isolated Postgres. One Supabase simulation was placed, cancelled and retrieved after restarting the API. |
 
 ## Development workflow
 

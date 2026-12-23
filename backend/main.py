@@ -1,18 +1,22 @@
-import os
 from contextlib import asynccontextmanager
 from uuid import uuid4
-from fastapi import FastAPI, Request, HTTPException
+
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteError
 from psycopg import Error as DatabaseError
 from psycopg_pool import ConnectionPool, PoolTimeout
-from .db import dict_row
+from starlette.exceptions import HTTPException as StarletteError
+
+from .cart import router as cart
+from .catalog import router as catalogue
+from .db import database_url, dict_row
+from .orders import router as orders
 
 
 @asynccontextmanager
 async def lifespan(app):
-    url = os.getenv("DATABASE_URL")
+    url = database_url()
     pool = None
     if url:
         pool = ConnectionPool(
@@ -39,8 +43,9 @@ async def lifespan(app):
 app = FastAPI(title="Twiggy Commerce", version="1.0", lifespan=lifespan)
 
 
-def failure(status, code, **details):
-    raise HTTPException(status, {"code": code, **details})
+app.include_router(catalogue)
+app.include_router(cart)
+app.include_router(orders)
 
 
 def error(req, status, code, **details):

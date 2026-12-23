@@ -1,5 +1,9 @@
 # Twiggy Genie | PostgreSQL database design
 
+**Implementation note.** The initial [private schema](../backend/schema.sql) uses psycopg and a transactional version check. The normalized tables below describe a target model. In v1, the account row holds the profile, token digest, current cart, constraints, offer and review binding. JSONB stores line quantities by dish ID and immutable receipt snapshots. A per-account row lock serializes commands. The unique order cart ID and the owner/request primary key in operations prevent duplicates. There are no browser grants or direct Data API calls.
+
+The API signs cursors and derives each private confirmation from a per-account key and a random nonce. Only a digest sits in the review. Successful operations retain the nonce to reconstruct a retried response. Treat database access as privileged. Before public rollout separate key management and scope database roles, retention and limits to the deployment.
+
 **Design v1 · Supabase Postgres, SQLAlchemy, Alembic**  
 [API contracts](API_DESIGN.md) · [PRD](../PRD.md) · [Architecture](../ARCHITECTURE.md) · [Dashboard](DASHBOARD_SYSTEM_DESIGN.md) · [Dataset audit](../DATASET_ANALYSIS.md)
 

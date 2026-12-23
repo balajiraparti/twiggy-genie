@@ -1,5 +1,7 @@
 # Twiggy Genie | System design
 
+See the [running REST surface](docs/COMMERCE.md) and page six of the diagram. The evaluator bearer resolves the owner on every commerce request. Simulated delivery uses persisted placement time and the database clock. The React demo still uses its own state.
+
 **Commerce v1 implementation.** [FastAPI](backend/main.py) uses psycopg 3 and a versioned [SQL bootstrap](backend/schema.sql) on Postgres. The normalized SQLAlchemy and Alembic model below remains a longer-term design. The private schema groups profile, cart, offer and active review on one account row to serialize mutations per owner. Orders and operations have separate rows. This simplifies single-cart transactions at the cost of per-user write contention.
 
 The proposed [Genie memory pattern](memory-pattern.md) extends F25–F31 with optional owner-scoped preferences in pgvector and time-ordered episodes. Commerce retains authority over eligibility, approval and receipts. See page five of the editable diagram.

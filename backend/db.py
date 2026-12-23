@@ -4,18 +4,30 @@ import argparse
 import json
 import os
 from pathlib import Path
-from dotenv import load_dotenv
+
 import psycopg
-from psycopg.rows import dict_row
+from dotenv import load_dotenv
 from psycopg import sql
+from psycopg.rows import dict_row
+
 from .check_dataset import DEFAULT, check_dataset
 
 HERE = Path(__file__).parent
 load_dotenv(HERE.parent / ".env")
 
 
+def database_url():
+    url = os.getenv("DATABASE_URL") or os.getenv("SUPABASE_CONNECTION_URI")
+    if url and "supabase." in url:
+        params = psycopg.conninfo.conninfo_to_dict(url)
+        if params.get("sslmode") not in ("verify-ca", "verify-full"):
+            params["sslmode"] = "require"
+        return psycopg.conninfo.make_conninfo(**params)
+    return url
+
+
 def connect():
-    url = os.environ.get("DATABASE_URL")
+    url = database_url()
     if not url:
         raise RuntimeError("Set DATABASE_URL in .env")
     return psycopg.connect(
