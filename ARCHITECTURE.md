@@ -1,5 +1,7 @@
 # Twiggy Genie | System design
 
+The proposed [Genie memory pattern](memory-pattern.md) extends F25–F31 with optional owner-scoped preferences in pgvector and time-ordered episodes. Commerce retains authority over eligibility, approval and receipts. See page five of the editable diagram.
+
 Open [architecture.drawio](architecture.drawio) in diagrams.net to edit the system overview, core data model, checkout flow and trade-offs. The service design is planned. See [project status](PROJECT_STATUS.md) for verified work.
 
 **Proposed implementation baseline · 22 December 2026**  

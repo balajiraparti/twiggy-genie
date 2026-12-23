@@ -98,6 +98,13 @@ The [dataset audit](DATASET_ANALYSIS.md), [architecture](ARCHITECTURE.md), [API]
 
 ## Optional backlog
 
+The [Genie memory pattern](memory-pattern.md) is a design proposal. F25–F31 cover working memory, history and consent. The two extensions below are outside the core count. F02 remains the next implementation step.
+
+| ID | Feature | Status | Dependencies | Acceptance check |
+|---|---|---|---|---|
+| M01 | Opt-in semantic preferences | Planned | F03 F09 F25 F27 | Reproduce relevant recall, owner isolation, correction, erasure and vector outage fallback |
+| M02 | Episodic history | Planned | F25 F29 F31 | Reconstruct dated outcomes, reject unsupported summaries and preserve independent receipts on chat deletion |
+
 After core checks pass, consider push tracking, opt-in repeat orders and Hinglish support. Voice, group orders and weather suggestions remain deferred. Optional items do not affect the core count.
 
 ## Work log
@@ -111,3 +118,4 @@ After core checks pass, consider push tracking, opt-in repeat orders and Hinglis
 | 2026-12-23 | UI1 | [Web preview](web/src) · Homepage, demo profile and consent. From web, `npm run build` passed and `npm test` passed 2 checks across desktop and mobile Brave. | Build catalogue chat and Activity. |
 | 2026-12-23 | UI2 | [Web preview](web/src) · Chat, discovery, Activity and cart. From web, `npm run build` passed and `npm test` passed 4 checks across desktop and mobile Brave. | Build review and order screens. |
 | 2026-12-23 | UI3 | [Web preview](web/src) · Order review, approvals, tracking and receipts. From web, `npm run build` passed and `npm test` passed 10 checks across desktop and mobile Brave. | F02 and live integration remain open. |
+| 2026-12-23 | F25–F31, M01–M02 design | Drafted [memory pattern](memory-pattern.md) and [diagram](architecture.drawio). Python pathlib and ElementTree checks passed for local document links, eight tool names, five diagram pages and edge references. | Design only. Start F02 before building live agent integrations. |

@@ -70,7 +70,15 @@ The checker needs no keys. [.env.example](.env.example) lists proposed settings 
 
 ## Test logins and evaluation
 
-No web login or live endpoint is available yet. The planned evaluator flow creates a fresh test user through POST /api/eval/token and uses the returned bearer token at /mcp. Instructions for a working test account and measured agent results will appear here once verified. The dataset tests do not measure agent performance.
+**Planned contract, currently unavailable.** Once the API is running, set TWIGGY_API_URL to the API origin and request a fresh synthetic user in PowerShell. The web preview cannot issue tokens.
+
+```powershell
+$profile = @{ diet = "veg"; allergens = @("peanut"); city = "Bengaluru"; budget = 500 }
+$reply = Invoke-RestMethod -Method Post -Uri "$env:TWIGGY_API_URL/api/eval/token" -ContentType "application/json" -Body ($profile | ConvertTo-Json)
+$headers = @{ Authorization = "Bearer $($reply.token)" }
+```
+
+Use those headers with a Streamable HTTP MCP client at `$env:TWIGGY_API_URL/mcp`. Keep the same token across turns for that test user. Each new token request starts a separate user. Never publish tokens. See the [API contract](docs/API_DESIGN.md) for the eight tools. No live agent results are available yet.
 
 ## Feature status
 
@@ -91,7 +99,7 @@ Follow [project status on dev](https://github.com/balajiraparti/twiggy-genie/blo
 
 The checker reads the original files without changing them. It checks IDs first, counts dishes per restaurant, then compares every CSV row with the matching JSON record. It exits with code 1 if a check fails.
 
-Read the [system design](ARCHITECTURE.md) or open [architecture.drawio](architecture.drawio) in diagrams.net. Its four pages cover the planned services, core data model, order approval and design trade-offs.
+Read the [system design](ARCHITECTURE.md) or open [architecture.drawio](architecture.drawio) in diagrams.net. Its five pages cover the planned services, core data model, order approval, design trade-offs and [Genie memory pattern](memory-pattern.md). Persistent memory and vector search are planned. The preview clears its session on refresh.
 
 The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database guide](docs/DATABASE_DESIGN.md) explains the tables, indexes and checkout transactions.
 
@@ -105,6 +113,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-23 | Codex adapted Stitch UI1 · Homepage, demo profile and consent. | Build passed and 2 browser checks passed with demo state. |
 | 2026-12-23 | Codex adapted Stitch UI2 · Chat, discovery, Activity and cart. | Build passed and 4 browser checks passed with demo state. |
 | 2026-12-23 | Codex adapted Stitch UI3 · Order review, approvals, tracking and receipts. | Build passed and 10 browser checks passed with demo state. |
+| 2026-12-23 | Codex designed the agent memory layers and compared pgvector with Chroma. | Checked documentation links, tool names and diagram structure. No runtime integration tested. |
 
 ## Development workflow
 
