@@ -4,7 +4,9 @@
   "scripts": {
     "test": "playwright test",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "predev": "node seed.mjs",
+    "prebuild": "node seed.mjs"
   },
   "type": "module",
   "dependencies": {

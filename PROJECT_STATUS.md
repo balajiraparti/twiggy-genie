@@ -2,7 +2,7 @@
 
 **Updated 2026-12-23 · 1 of 40 core features verified · 0 in progress · 0 blocked**
 
-**Next up — UI2.** Build catalogue chat and Activity. F02 remains the next backend task.
+**Next up — UI3.** Build review and order screens. F02 remains the next backend task.
 
 **What works today.** The checker validates the local files. The [analysis notebook](DATASET_ANALYSIS.ipynb) reproduces catalogue findings and examines all 40 requests. A local React preview runs separately from the planned API, database, MCP, agent and deployment. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
 
@@ -89,7 +89,7 @@ Local demo only. Live acceptance checks F32–F37 remain open.
 | ID | Scope | Status | Prerequisite | Verification |
 |---|---|---|---|---|
 | UI1 | Entry and account | Done | Stitch | Check demo onboarding and consent |
-| UI2 | Discovery and activity | Planned | UI1 and local seed | Check filters, chat and cart |
+| UI2 | Discovery and activity | Done | UI1 and local seed | Check filters, chat and cart |
 | UI3 | Review and orders | Planned | UI2 | Check approval, tracking and cancellation |
 
 ## Design references
@@ -109,3 +109,4 @@ After core checks pass, consider push tracking, opt-in repeat orders and Hinglis
 | 2026-12-23 | F32–F37 design | Reviewed the [dashboard design](docs/DASHBOARD_SYSTEM_DESIGN.md) in Stitch. Verified 19 desktop and 6 mobile frames. Replaced photo recommendations with selectable dish names. | Mockups only. Verify with real tools and browser tests when the UI is implemented. |
 | 2026-12-23 | F01 | Ran the [notebook](DATASET_ANALYSIS.ipynb) with nbclient in a fresh Python 3.11 kernel. All 12 code cells completed and 105/105 checks passed. `python -B -m unittest discover -s backend/tests -v` passed 7/7. [Run instructions](README.md#reproduce-the-dataset-analysis). | F02. Customer travel times and live agent outcomes remain unverified. |
 | 2026-12-23 | UI1 | [Web preview](web/src) · Homepage, demo profile and consent. From web, `npm run build` passed and `npm test` passed 2 checks across desktop and mobile Brave. | Build catalogue chat and Activity. |
+| 2026-12-23 | UI2 | [Web preview](web/src) · Chat, discovery, Activity and cart. From web, `npm run build` passed and `npm test` passed 4 checks across desktop and mobile Brave. | Build review and order screens. |

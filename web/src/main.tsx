@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { Workspace } from "./Workspace";
+import "./workspace.css";
 import { createRoot } from "react-dom/client";
 import {
   Soup,
@@ -264,7 +266,7 @@ function App() {
           </a>
         )}
       </header>
-      {home ? (
+      {home && (
         <main className="hero">
           <section>
             <h1>What are you craving today?</h1>
@@ -305,97 +307,97 @@ function App() {
             />
           </picture>
         </main>
-      ) : (
-        <div className={nav ? "shell" : ""}>
-          {nav && (
-            <nav
-              className={open ? "expanded" : ""}
-              onClick={() => setOpen(false)}
-            >
-              <a href="#new">
-                <MessageSquarePlus />
-                New chat
-              </a>
-              <a href="#recent">
-                <History />
-                Recent chats
-              </a>
-              <a href="#orders">
-                <ReceiptText />
-                Orders
-              </a>
-              <a href="#profile">
-                <SlidersHorizontal />
-                Preferences
-              </a>
-              <small>Local demo</small>
-            </nav>
-          )}
-          {page === "onboard" || page === "profile" ? (
-            <Preferences
-              profile={profile}
-              onboard={page === "onboard"}
-              save={(p) => {
-                setSigned(true);
-                setProfile(p);
-                go("chat");
-              }}
-            />
-          ) : page === "apps" || page === "consent" ? (
-            <main className="page narrow">
-              <a href="#profile">← Preferences</a>
-              <h1>
-                {page === "apps"
-                  ? "Connected apps"
-                  : "Connect MCP Inspector to Twiggy Genie?"}
-              </h1>
-              <p>
-                Demo permissions for Aarav Kulkarni · {profile.city}. No
-                external access is granted.
-              </p>
-              <h2>
-                MCP Inspector · {connected ? "Connected" : "Disconnected"}
-              </h2>
-              <ul>
-                <li>Browse menus and dietary details</li>
-                <li>Edit your cart</li>
-                <li>
-                  Preview, place, track and cancel simulated orders with your
-                  approval
-                </li>
-              </ul>
-              <div className="wrap">
-                {page === "consent" ? (
-                  <>
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        connect(true);
-                        go("apps");
-                      }}
-                    >
-                      Allow access
-                    </button>
-                    <a href="#apps">Cancel</a>
-                  </>
-                ) : connected ? (
-                  <button onClick={() => connect(false)}>Disconnect</button>
-                ) : (
-                  <a className="button primary" href="#consent">
-                    Connect
-                  </a>
-                )}
-                <a href="#chat">Back to chat</a>
-              </div>
-            </main>
-          ) : (
-            <main className="page">
-              <h1>What sounds good?</h1>
-              {pending}
-            </main>
-          )}
-        </div>
       )}
+      <div hidden={home} className={nav ? "shell" : ""}>
+        {nav && (
+          <nav
+            className={open ? "expanded" : ""}
+            onClick={() => setOpen(false)}
+          >
+            <a href="#new">
+              <MessageSquarePlus />
+              New chat
+            </a>
+            <a href="#recent">
+              <History />
+              Recent chats
+            </a>
+            <a href="#orders">
+              <ReceiptText />
+              Orders
+            </a>
+            <a href="#profile">
+              <SlidersHorizontal />
+              Preferences
+            </a>
+            <small>Local demo</small>
+          </nav>
+        )}
+        {page === "onboard" || page === "profile" ? (
+          <Preferences
+            profile={profile}
+            onboard={page === "onboard"}
+            save={(p) => {
+              setSigned(true);
+              setProfile(p);
+              go("chat");
+            }}
+          />
+        ) : page === "apps" || page === "consent" ? (
+          <main className="page narrow">
+            <a href="#profile">← Preferences</a>
+            <h1>
+              {page === "apps"
+                ? "Connected apps"
+                : "Connect MCP Inspector to Twiggy Genie?"}
+            </h1>
+            <p>
+              Demo permissions for Aarav Kulkarni · {profile.city}. No external
+              access is granted.
+            </p>
+            <h2>MCP Inspector · {connected ? "Connected" : "Disconnected"}</h2>
+            <ul>
+              <li>Browse menus and dietary details</li>
+              <li>Edit your cart</li>
+              <li>
+                Preview, place, track and cancel simulated orders with your
+                approval
+              </li>
+            </ul>
+            <div className="wrap">
+              {page === "consent" ? (
+                <>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      connect(true);
+                      go("apps");
+                    }}
+                  >
+                    Allow access
+                  </button>
+                  <a href="#apps">Cancel</a>
+                </>
+              ) : connected ? (
+                <button onClick={() => connect(false)}>Disconnect</button>
+              ) : (
+                <a className="button primary" href="#consent">
+                  Connect
+                </a>
+              )}
+              <a href="#chat">Back to chat</a>
+            </div>
+          </main>
+        ) : null}
+        {signed && (
+          <Workspace
+            page={page}
+            profile={profile}
+            prompt={pending}
+            consume={() => ask("")}
+          />
+        )}
+      </div>
     </>
   );
 }
