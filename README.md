@@ -48,6 +48,18 @@ python -m venv .venv
 
 Select **Twiggy audit** and **Restart Kernel and Run All Cells** in the [notebook](DATASET_ANALYSIS.ipynb). Compare the final ledger with the [report](DATASET_ANALYSIS.md). The verified v1 run passed 105/105 checks. Clear outputs before committing to keep the supplied data local.
 
+## Local screen preview
+
+Use Node 22.12+ and npm. From the repository root run the commands below, then open the URL printed by Vite. Select Sign in and Continue in demo. No credentials are needed. Use fictional information only. Refresh clears the in-memory session. The simulated controls never grant access or send an order.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+To check the UI run `npm run build`, then `npx playwright install chromium` and `npm test`. Alternatively set BROWSER_PATH to a local Chromium-based executable. [Browser tests](web/ui.spec.ts) run at desktop and phone widths.
+
 ## Environment
 
 The checker needs no keys. [.env.example](.env.example) lists proposed settings for future services. When those services are available, copy it to .env locally and fill in only the settings you need. Keep credentials out of Git, screenshots and logs.
@@ -61,10 +73,11 @@ No web login or live endpoint is available yet. The planned evaluator flow creat
 | Area | Current status on dev |
 |---|---|
 | Local dataset checker and notebook | Seven tests passed and 105 analysis checks reproduced |
+| UI1 · Homepage, demo profile and consent | Local preview only |
 | Database, account and profile | Planned |
 | Search, carts and simulated orders | Planned |
 | MCP server and Genie chat | Planned |
-| Activity tab, evaluation runner and deployment | Planned |
+| Activity API, evaluation runner and deployment | Planned |
 
 Follow [project status on dev](https://github.com/balajiraparti/twiggy-genie/blob/dev/PROJECT_STATUS.md) for feature dependencies, evidence and the next step.
 
@@ -83,6 +96,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-22 | ChatGPT and Codex helped inspect the dataset, draft the product and system designs, write the Python checker and tests, and prepare the repository documentation. | Checked the local catalogue and ran seven tests. The proposed services still need implementation and integration tests. |
 | 2026-12-23 | Google Stitch and Codex helped design the desktop and mobile ordering flows. | Checked the design inventory and removed per-dish photographs. Suggestions show names first. Live interactions remain untested. |
 | 2026-12-23 | Codex built the reproducible catalogue notebook and checked the definition of base dish names. | Executed all 12 code cells and reran the seven dataset tests. Intent counts measure catalogue coverage only. |
+| 2026-12-23 | Codex adapted Stitch UI1 · Homepage, demo profile and consent. | Build passed and 2 browser checks passed with demo state. |
 
 ## Development workflow
 
