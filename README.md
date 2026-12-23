@@ -50,6 +50,8 @@ Select **Twiggy audit** and **Restart Kernel and Run All Cells** in the [noteboo
 
 ## Local screen preview
 
+Follow the [25-frame screen tour](web/SCREENS.md) to exercise account setup, discovery, budget changes, approvals and order tracking.
+
 Use Node 22.12+ and npm with the original extract above. From the repository root run the commands below, then open the URL printed by Vite. Select Sign in and Continue in demo. No credentials are needed. Use fictional information only. Refresh clears the in-memory session. The simulated controls never grant access or send an order.
 
 Try the homepage request, expand a name and add a portion. The local keyword matcher promotes D0452 when eligible to reproduce the Stitch example. Try “Make it two” for the budget prompt, “Nearby restaurants” for menus or “Chinese food, allergic to soy” for a conflict. Activity shows simulated events. Only a subset of phrases is recognized. Do not rely on this preview for food safety. The build includes the local open menu in its bundle. Keep it private.
@@ -77,6 +79,7 @@ No web login or live endpoint is available yet. The planned evaluator flow creat
 | Local dataset checker and notebook | Seven tests passed and 105 analysis checks reproduced |
 | UI1 · Homepage, demo profile and consent | Local preview only |
 | UI2 · Chat, discovery, Activity and cart | Local preview only |
+| UI3 · Order review, approvals, tracking and receipts | Local preview only |
 | Database, account and profile | Planned |
 | Search, carts and simulated orders | Planned |
 | MCP server and Genie chat | Planned |
@@ -101,6 +104,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-23 | Codex built the reproducible catalogue notebook and checked the definition of base dish names. | Executed all 12 code cells and reran the seven dataset tests. Intent counts measure catalogue coverage only. |
 | 2026-12-23 | Codex adapted Stitch UI1 · Homepage, demo profile and consent. | Build passed and 2 browser checks passed with demo state. |
 | 2026-12-23 | Codex adapted Stitch UI2 · Chat, discovery, Activity and cart. | Build passed and 4 browser checks passed with demo state. |
+| 2026-12-23 | Codex adapted Stitch UI3 · Order review, approvals, tracking and receipts. | Build passed and 10 browser checks passed with demo state. |
 
 ## Development workflow
 

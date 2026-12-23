@@ -19,6 +19,7 @@ import {
   type Line,
 } from "./catalog";
 import { go, type Profile } from "./main";
+import { Review, Orders, type Order } from "./Orders";
 
 type EventRow = { kind: string; title: string; detail: string };
 type Turn = { text: string; events: EventRow[] };
@@ -41,6 +42,7 @@ export function Workspace({
   const [term, find] = useState("");
   const [limit, more] = useState(4);
   const [cart, commit] = useState<Line[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [pending, propose] = useState<Line[] | null>(null);
   const [drawer, show] = useState(false);
   const [notice, notify] = useState("");
@@ -111,7 +113,7 @@ export function Workspace({
     }
   }, [prompt]);
   useEffect(() => {
-    show(false);
+    show(page === "edit");
     choose("All");
     if (page === "new") {
       reset();
@@ -230,19 +232,51 @@ export function Workspace({
         ))}
       </main>
     );
-  if (page === "orders")
+  if (page === "orders" || page.startsWith("TG-"))
     return (
-      <main className="page">
-        <h1>Your orders</h1>
-        <p>No orders yet.</p>
-        <a href="#chat">Back to chat</a>
-      </main>
+      <Orders
+        key={page}
+        page={page}
+        orders={orders}
+        cancel={(id) => {
+          const now = Date.now();
+          setOrders((old) =>
+            old.map((o) =>
+              o.id === id && now - o.created < 45000
+                ? { ...o, cancelled: true }
+                : o,
+            ),
+          );
+        }}
+      />
+    );
+  if (page === "review" && !pending)
+    return (
+      <Review
+        lines={cart}
+        address={profile.address}
+        place={() => {
+          const id = "TG-" + (2041 + orders.length);
+          setOrders([
+            { id, created: Date.now(), lines: cart, address: profile.address },
+            ...orders,
+          ]);
+          record({
+            kind: "Tools",
+            title: "place_order",
+            detail: id + " · ₹" + sum + " · Simulated",
+          });
+          commit([]);
+          reset();
+          go(id);
+        }}
+      />
     );
   return (
     <div className="workspace">
       <main className="conversation">
         <div className="tabs wrap">
-          <a href="#chat" aria-current={page === "chat"}>
+          <a href="#chat" aria-current={page !== "activity"}>
             Chat
           </a>
           <a href="#activity" aria-current={page === "activity"}>
@@ -252,7 +286,7 @@ export function Workspace({
           <small>Demo · {profile.city}</small>
         </div>
         <section
-          className={"feed " + (!turn && page === "chat" ? "empty" : "")}
+          className={"feed " + (!turn && page !== "activity" ? "empty" : "")}
         >
           {page === "activity" ? (
             <>
@@ -409,7 +443,7 @@ export function Workspace({
             </div>
           </div>
         )}
-        {page === "chat" && (
+        {page !== "activity" && (
           <div className="composer">
             {notice && <small role="status">{notice}</small>}
             <form
@@ -505,6 +539,20 @@ export function Workspace({
             <button onClick={() => apply([])}>Clear cart</button>
             <div className="spacer" />
             <h2>Total · ₹{sum}</h2>
+            <button
+              className="primary"
+              disabled={!!pending}
+              onClick={() => {
+                record({
+                  kind: "Tools",
+                  title: "preview_order",
+                  detail: "Review · ₹" + sum,
+                });
+                go("review");
+              }}
+            >
+              Review order
+            </button>
           </>
         )}
         {notice && <small>{notice}</small>}

@@ -1,0 +1,129 @@
+.checkout {
+  max-width: 900px;
+  padding-top: 4vw;
+}
+.checkout h1 {
+  margin: 24px 0 32px;
+}
+.checkout h2 {
+  margin-top: 32px;
+}
+.bill {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.bill svg {
+  vertical-align: middle;
+  margin-right: 8px;
+  color: var(--leaf);
+}
+.bill b {
+  text-align: right;
+  max-width: 55%;
+}
+.bill strong {
+  white-space: nowrap;
+}
+h2.bill {
+  font-size: 26px;
+  border: 0;
+  margin: 0 0 24px;
+}
+.progress {
+  list-style: none;
+  display: flex;
+  padding: 0;
+  justify-content: space-between;
+  gap: 4px;
+}
+.progress li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #51645d;
+  text-align: center;
+  position: relative;
+}
+.progress span {
+  height: 28px;
+  width: 28px;
+  border-radius: 100%;
+  background: #dbe6df;
+  display: grid;
+  place-items: center;
+  color: white;
+}
+.progress li:not(:last-child):after {
+  content: "";
+  height: 3px;
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  width: calc(100% + 4px);
+  background: var(--line);
+  z-index: -1;
+}
+.progress .reached {
+  font-weight: 700;
+  color: var(--leaf);
+}
+.progress .reached span,
+.progress li:has(+ .reached):after {
+  background: var(--leaf);
+}
+dialog {
+  border: 0;
+  border-radius: 20px;
+  width: min(92vw, 480px);
+  padding: 30px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #163c3290;
+}
+dialog h2 {
+  margin-top: 0;
+}
+.danger,
+.danger:hover {
+  background: #a42c26;
+  color: white;
+}
+@media (max-width: 680px) {
+  .progress {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .progress li {
+    flex-direction: row;
+    margin: 0;
+  }
+  .progress li:not(:last-child):after {
+    height: 42px;
+    width: 3px;
+    top: 14px;
+    left: 13px;
+  }
+  .checkout > .wrap:last-of-type {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .bill {
+    font-size: 15px;
+  }
+  .checkout h2.bill {
+    font-size: 22px;
+  }
+  .checkout {
+    padding-top: 26px;
+  }
+}
