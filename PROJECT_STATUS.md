@@ -1,10 +1,10 @@
 # Twiggy Genie | Project status
 
-**Updated 2026-12-23 · 1 of 40 core features verified · 0 in progress · 0 blocked**
+**Updated 2026-12-23 · 4 of 40 core features verified · 0 in progress · 0 blocked**
 
-**Next up — F02, local FastAPI service.** Test /healthz and /readyz before storage integration.
+**Next up — F05, evaluator identity.** Verify isolated users, then implement the commerce routes.
 
-**What works today.** The checker validates the local files. The [analysis notebook](DATASET_ANALYSIS.ipynb) reproduces catalogue findings and examines all 40 requests. A local React preview runs separately from the planned API, database, MCP, agent and deployment. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
+**What works today.** The checker validates the local files. The [analysis notebook](DATASET_ANALYSIS.ipynb) reproduces catalogue findings and examines all 40 requests. Local FastAPI health and Postgres readiness work. Supabase has the v1 catalogue. React still uses a separate demo. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
 
 ## How to use this tracker
 
@@ -22,9 +22,9 @@ This file is the source of truth for implementation status. The [PRD](PRD.md) de
 | ID | Feature | State | Needs | Completion check and evidence |
 |---|---|---|---|---|
 | F01 | Dataset integrity checker and analysis | Done | — | Verify IDs, menus and CSV parity. Reproduce the report. [Code](backend/check_dataset.py) · [7 tests](backend/tests/test_dataset.py) · [105 notebook checks](DATASET_ANALYSIS.ipynb) |
-| F02 | Local FastAPI service | Ready | — | Start locally and test liveness, readiness and safe error responses |
-| F03 | Postgres connection and migrations | Planned | F02 | Upgrade a disposable database from empty and verify readiness failures |
-| F04 | Catalogue import | Planned | F01 F03 | Import twice with stable IDs, then roll back an invalid import |
+| F02 | Local FastAPI service | Done | — | [Service tests](backend/tests/test_service.py) and local HTTP probes |
+| F03 | Postgres connection and migrations | Done | F02 | [Storage checks](backend/tests/test_storage.py) from empty Postgres through readiness |
+| F04 | Catalogue import | Done | F01 F03 | [Import](backend/db.py) twice with stable IDs and invalid import rollback |
 | F05 | Evaluator identity | Planned | F03 | Two identical POST /api/eval/token calls create distinct owners and empty carts |
 | F06 | MCP transport | Planned | F02 F05 | Test exact /mcp route, discovery, invalid bearer rejection and a scoped test client |
 | F07 | Auth0 login and logout | Planned | F02 F03 | Exercise callback, denied access, logout and session isolation |
@@ -98,7 +98,7 @@ The [dataset audit](DATASET_ANALYSIS.md), [architecture](ARCHITECTURE.md), [API]
 
 ## Optional backlog
 
-The [Genie memory pattern](memory-pattern.md) is a design proposal. F25–F31 cover working memory, history and consent. The two extensions below are outside the core count. F02 remains the next implementation step.
+The [Genie memory pattern](memory-pattern.md) is a design proposal. F25–F31 cover working memory, history and consent. The two extensions below are outside the core count.
 
 | ID | Feature | Status | Dependencies | Acceptance check |
 |---|---|---|---|---|
@@ -119,3 +119,4 @@ After core checks pass, consider push tracking, opt-in repeat orders and Hinglis
 | 2026-12-23 | UI2 | [Web preview](web/src) · Chat, discovery, Activity and cart. From web, `npm run build` passed and `npm test` passed 4 checks across desktop and mobile Brave. | Build review and order screens. |
 | 2026-12-23 | UI3 | [Web preview](web/src) · Order review, approvals, tracking and receipts. From web, `npm run build` passed and `npm test` passed 10 checks across desktop and mobile Brave. | F02 and live integration remain open. |
 | 2026-12-23 | F25–F31, M01–M02 design | Drafted [memory pattern](memory-pattern.md) and [diagram](architecture.drawio). Python pathlib and ElementTree checks passed for local document links, eight tool names, five diagram pages and edge references. | Design only. Start F02 before building live agent integrations. |
+| 2026-12-23 | F02–F04 | python -m pytest backend/tests -q passed 9 tests with local Postgres. Both local HTTP probes returned 200. Verified 120 restaurants and 3,000 dishes in Supabase. | F05 and commerce routes. |

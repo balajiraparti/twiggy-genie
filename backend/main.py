@@ -1,0 +1,135 @@
+import os
+from contextlib import asynccontextmanager
+from uuid import uuid4
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteError
+from psycopg import Error as DatabaseError
+from psycopg_pool import ConnectionPool, PoolTimeout
+from .db import dict_row
+
+
+@asynccontextmanager
+async def lifespan(app):
+    url = os.getenv("DATABASE_URL")
+    pool = None
+    if url:
+        pool = ConnectionPool(
+            url,
+            min_size=0,
+            max_size=8,
+            timeout=6,
+            open=False,
+            kwargs={
+                "row_factory": dict_row,
+                "prepare_threshold": None,
+                "connect_timeout": 5,
+            },
+        )
+        pool.open()
+    app.state.pool = pool
+    try:
+        yield
+    finally:
+        if pool:
+            pool.close()
+
+
+app = FastAPI(title="Twiggy Commerce", version="1.0", lifespan=lifespan)
+
+
+def failure(status, code, **details):
+    raise HTTPException(status, {"code": code, **details})
+
+
+def error(req, status, code, **details):
+    return JSONResponse(
+        {
+            "code": code,
+            "message": code.replace("_", " ").capitalize(),
+            "request_id": req.state.trace,
+            "retryable": status in (429, 503),
+            **details,
+        },
+        status_code=status,
+        headers={"WWW-Authenticate": "Bearer"} if status == 401 else None,
+    )
+
+
+@app.middleware("http")
+async def guard(req: Request, call_next):
+    req.state.trace = str(uuid4())
+    try:
+        if (
+            req.method in ("PUT", "POST")
+            and int(req.headers.get("content-length", "0")) > 65536
+        ):
+            response = error(req, 413, "BODY_TOO_LARGE")
+        elif (
+            req.method in ("PUT", "POST")
+            and (body := await req.body())
+            and len(body) > 65536
+        ):
+            response = error(req, 413, "BODY_TOO_LARGE")
+        elif (
+            req.method in ("PUT", "POST")
+            and body
+            and req.headers.get("content-type", "").split(";")[0] != "application/json"
+        ):
+            response = error(req, 415, "JSON_REQUIRED")
+        else:
+            response = await call_next(req)
+    except (DatabaseError, PoolTimeout):
+        response = (
+            JSONResponse({"status": "unavailable"}, 503)
+            if req.url.path == "/readyz"
+            else error(req, 503, "DATABASE_UNAVAILABLE")
+        )
+    except Exception:
+        response = error(req, 500, "INTERNAL_ERROR")
+    response.headers["X-Request-ID"] = req.state.trace
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(StarletteError)
+async def handle(req, exc):
+    return (
+        error(req, exc.status_code, **exc.detail)
+        if isinstance(exc.detail, dict)
+        else error(
+            req,
+            exc.status_code,
+            "NOT_FOUND" if exc.status_code == 404 else "HTTP_ERROR",
+        )
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(req, exc):
+    return error(
+        req,
+        422,
+        "VALIDATION_ERROR",
+        field_errors=[
+            {"field": ".".join(map(str, e["loc"][:2])), "reason": e["type"]}
+            for e in exc.errors()[:10]
+        ],
+    )
+
+
+@app.get("/healthz")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/readyz")
+def ready(req: Request):
+    if req.app.state.pool:
+        with req.app.state.pool.connection() as db:
+            if db.execute(
+                "select 1 from twiggy.schema_version where version=1 and (select count(*) from twiggy.dishes)=3000 and (select count(*) from twiggy.restaurants)=120"
+            ).fetchone():
+                return health()
+    return JSONResponse({"status": "unavailable"}, 503)

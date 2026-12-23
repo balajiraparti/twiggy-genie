@@ -64,6 +64,22 @@ npm run dev
 
 To check the UI run `npm run build`, then `npx playwright install chromium` and `npm test`. Alternatively set BROWSER_PATH to a local Chromium-based executable. [Browser tests](web/ui.spec.ts) run at desktop and phone widths.
 
+## FastAPI commerce service
+
+Use Python 3.11 and PostgreSQL. Keep the root .env private. Set DATABASE_URL to your Postgres connection URI. For Supabase use the session pooler URI with the database password URL-encoded and sslmode=require. A Supabase API key cannot replace the database URI. Use a separate disposable database for tests.
+
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
+backend/.venv/Scripts/python.exe -m backend.db init
+backend/.venv/Scripts/python.exe -m backend.db seed
+backend/.venv/Scripts/python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [Swagger](http://127.0.0.1:8000/docs). GET /healthz checks the process and GET /readyz checks schema v1 and catalogue counts. Init creates a private twiggy schema once. Seed uses the local extract above and skips existing IDs so changes to availability survive. Keep this schema outside PostgREST. Use a database owner for setup and a trusted server-only account for runtime.
+
+Set TEST_DATABASE_URL in the shell to a **local test server** with permission to create databases and run `backend/.venv/Scripts/python.exe -m pytest backend/tests -q`. Integration tests create and remove a uniquely named temporary database. They skip without this variable.
+
 ## Environment
 
 The checker needs no keys. [.env.example](.env.example) lists proposed settings for future services. When those services are available, copy it to .env locally and fill in only the settings you need. Keep credentials out of Git, screenshots and logs.
@@ -88,7 +104,7 @@ Use those headers with a Streamable HTTP MCP client at `$env:TWIGGY_API_URL/mcp`
 | UI1 · Homepage, demo profile and consent | Local preview only |
 | UI2 · Chat, discovery, Activity and cart | Local preview only |
 | UI3 · Order review, approvals, tracking and receipts | Local preview only |
-| Database, account and profile | Planned |
+| Postgres schema and seed | Verified locally and imported into Supabase |
 | Search, carts and simulated orders | Planned |
 | MCP server and Genie chat | Planned |
 | Activity API, evaluation runner and deployment | Planned |
@@ -114,6 +130,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-23 | Codex adapted Stitch UI2 · Chat, discovery, Activity and cart. | Build passed and 4 browser checks passed with demo state. |
 | 2026-12-23 | Codex adapted Stitch UI3 · Order review, approvals, tracking and receipts. | Build passed and 10 browser checks passed with demo state. |
 | 2026-12-23 | Codex designed the agent memory layers and compared pgvector with Chroma. | Checked documentation links, tool names and diagram structure. No runtime integration tested. |
+| 2026-12-23 | Codex implemented FastAPI health checks, psycopg setup and transactional import. | Nine tests passed. Checked Supabase counts and local HTTP probes. |
 
 ## Development workflow
 
