@@ -1,5 +1,7 @@
 # Twiggy Genie | System design
 
+**MCP implementation.** [FastMCP](backend/mcp_server.py) shares FastAPI's process, lifespan and psycopg pool. A stateless Streamable HTTP route checks the evaluator token on each request, strips credentials from the SDK context and rechecks the digest inside the same account transaction as REST. Discovery and invocation share one tool registry. The extra authentication lookup trades a database round trip for immediate expiry checks on discovery and calls. No service-to-service bearer forwarding or second cart store is needed. See [MCP verification](docs/MCP_SERVER.md).
+
 See the [running REST surface](docs/COMMERCE.md) and page six of the diagram. The evaluator bearer resolves the owner on every commerce request. Simulated delivery uses persisted placement time and the database clock. The React demo still uses its own state.
 
 **Commerce v1 implementation.** [FastAPI](backend/main.py) uses psycopg 3 and a versioned [SQL bootstrap](backend/schema.sql) on Postgres. The normalized SQLAlchemy and Alembic model below remains a longer-term design. The private schema groups profile, cart, offer and active review on one account row to serialize mutations per owner. Orders and operations have separate rows. This simplifies single-cart transactions at the cost of per-user write contention.

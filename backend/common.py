@@ -6,6 +6,7 @@ import os
 import secrets
 import time
 from collections import deque
+from contextlib import contextmanager
 from threading import Lock
 from typing import Annotated
 
@@ -82,11 +83,18 @@ def session(
 ):
     if not cred:
         failure(401, "UNAUTHORIZED")
-    with pool(req).connection() as db:
+    with account_transaction(pool(req), digest(cred.credentials)) as user:
+        yield user
+
+
+@contextmanager
+def account_transaction(storage, token_digest):
+    """REST and MCP share the owner lock and commit boundary."""
+    with storage.connection() as db:
         db.execute("set local lock_timeout='4s'")
         row = db.execute(
             "select * from twiggy.accounts where token_digest=%s and expires_at>clock_timestamp() for update",
-            (digest(cred.credentials),),
+            (token_digest,),
         ).fetchone()
         if not row:
             failure(401, "UNAUTHORIZED")

@@ -1,10 +1,10 @@
 # Twiggy Genie | Project status
 
-**Updated 2026-12-23 · 17 of 40 core features verified · 0 in progress · 0 blocked**
+**Updated 2026-12-23 · 21 of 40 core features verified · 0 in progress · 0 blocked**
 
-**Next up — F07, web authentication.** Connect browser identity before replacing demo state. F06 and F08 remain outside this API milestone.
+**Next up — F07, web authentication.** Connect browser identity before replacing demo state. F08 and the OAuth portion of F24 follow browser authentication.
 
-**What works today.** The checker validates the local files. The [analysis notebook](DATASET_ANALYSIS.ipynb) reproduces catalogue findings and examines all 40 requests. The [FastAPI service](docs/COMMERCE.md) supports evaluator profiles, search, menus, carts, review, orders, tracking and cancellation with Supabase Postgres. React still uses a separate demo. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
+**What works today.** The checker validates the local files. The [analysis notebook](DATASET_ANALYSIS.ipynb) reproduces catalogue findings and examines all 40 requests. The [FastAPI service](docs/COMMERCE.md) supports evaluator profiles, search, menus, carts, review, orders, tracking and cancellation with Supabase Postgres. The [FastMCP endpoint](docs/MCP_SERVER.md) serves all eight tools with evaluator tokens. React still uses a separate demo. No agent or Auth0 grants are active. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
 
 ## How to use this tracker
 
@@ -26,7 +26,7 @@ This file is the source of truth for implementation status. The [PRD](PRD.md) de
 | F03 | Postgres connection and migrations | Done | F02 | [Storage checks](backend/tests/test_storage.py) from empty Postgres through readiness |
 | F04 | Catalogue import | Done | F01 F03 | [Import](backend/db.py) twice with stable IDs and invalid import rollback |
 | F05 | Evaluator identity | Done | F03 | Two identical POST /api/eval/token calls create distinct owners and empty carts |
-| F06 | MCP transport | Planned | F02 F05 | Test exact /mcp route, discovery, invalid bearer rejection and a scoped test client |
+| F06 | MCP transport | Done | F02 F05 | Test exact /mcp route, discovery, invalid bearer rejection and a scoped test client |
 | F07 | Auth0 login and logout | Ready | F02 F03 | Exercise callback, denied access, logout and session isolation |
 | F08 | MCP OAuth grants | Planned | F06 F07 | Inspector completes PKCE and rejects wrong audience and missing scopes |
 | F09 | Profile service | Done | F05 | Save and restore preferences, validate all four diets and reject stale revisions |
@@ -38,11 +38,11 @@ This file is the source of truth for implementation status. The [PRD](PRD.md) de
 | F10 | Diet and allergen policy | Done | F01 | Reject conflicting tags including egg in nonveg dishes and preserve Jain rules |
 | F11 | Travel and ETA | Done | F01 | Test demo location, 5 km travel and the exact 30-minute boundary |
 | F12 | Search and menu | Done | F04 F09 F10 F11 | Verify combined filters, closed menus, stable pagination and untrusted descriptions |
-| F13 | MCP catalogue tools | Planned | F06 F12 | Call search_restaurants and get_menu as two different users |
+| F13 | MCP catalogue tools | Done | F06 F12 | Call search_restaurants and get_menu as two different users |
 | F14 | Add and view cart | Done | F12 | Return correct totals and reject unsafe additions and foreign reads |
 | F15 | Cart edits | Done | F14 | Set, remove, clear and atomically swap. Reject conflicting versions |
 | F16 | Budget and replacement offers | Done | F15 | Require separate approval for exceptions and restaurant changes |
-| F17 | MCP cart tools | Planned | F06 F16 | Verify add_to_cart and view_cart with retries and rejected writes |
+| F17 | MCP cart tools | Done | F06 F16 | Verify add_to_cart and view_cart with retries and rejected writes |
 
 ### Checkout and orders · T5–T6
 
@@ -53,8 +53,8 @@ This file is the source of truth for implementation status. The [PRD](PRD.md) de
 | F20 | High-value approval | Done | F19 | Verify one approval at ₹2,000 and two distinct stages at ₹2,001 |
 | F21 | Tracking simulator | Done | F19 | Test all five states and restart recovery with a controlled clock |
 | F22 | Cancellation | Done | F21 | Test owner isolation, repeats and the 44/45 second boundary |
-| F23 | MCP order tools | Planned | F06 F20 F22 | Exercise preview_order, place_order, track_order and cancel_order |
-| F24 | External client journey | Planned | F08 F13 F17 F23 | Demonstrate eight tools, evaluator and OAuth flows, and a blocked unsafe order |
+| F23 | MCP order tools | Done | F06 F20 F22 | Exercise preview_order, place_order, track_order and cancel_order |
+| F24 | External client journey | Planned | F08 F13 F17 F23 | Evaluator flow and unsafe-order block verified. Complete live Auth0 Inspector flow after F08 |
 
 ### Genie and dashboard · T7–T8
 
@@ -121,3 +121,4 @@ After core checks pass, consider push tracking, opt-in repeat orders and Hinglis
 | 2026-12-23 | F25–F31, M01–M02 design | Drafted [memory pattern](memory-pattern.md) and [diagram](architecture.drawio). Python pathlib and ElementTree checks passed for local document links, eight tool names, five diagram pages and edge references. | Design only. Start F02 before building live agent integrations. |
 | 2026-12-23 | F02–F04 | python -m pytest backend/tests -q passed 9 tests with local Postgres. Both local HTTP probes returned 200. Verified 120 restaurants and 3,000 dishes in Supabase. | F05 and commerce routes. |
 | 2026-12-23 | F05, F09–12, F14–16, F18–22 | [Commerce tests](backend/tests/test_commerce.py) · python -m pytest backend/tests -q passed 23 tests with disposable PostgreSQL. Verified the HTTP flow against Supabase, including a cancelled receipt after restarting Uvicorn. | F07 next. The React demo remains separate. No MCP or agent runtime. |
+| 2026-12-23 | F06, F13, F17, F23 | [FastMCP](backend/mcp_server.py) · python -m pytest backend/tests -q passed 30 tests with local PostgreSQL including [seven MCP tests](backend/tests/test_mcp.py). python -m backend.mcp_smoke verified all eight tools over HTTP against Supabase with two evaluator owners. | F07 next. F24 remains open for OAuth. No Genie agent built. |

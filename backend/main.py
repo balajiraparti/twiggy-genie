@@ -7,10 +7,12 @@ from fastapi.responses import JSONResponse
 from psycopg import Error as DatabaseError
 from psycopg_pool import ConnectionPool, PoolTimeout
 from starlette.exceptions import HTTPException as StarletteError
+from starlette.routing import Route
 
 from .cart import router as cart
 from .catalog import router as catalogue
 from .db import database_url, dict_row
+from .mcp_server import Transport, create_server, metadata
 from .orders import router as orders
 
 
@@ -34,7 +36,10 @@ async def lifespan(app):
         pool.open()
     app.state.pool = pool
     try:
-        yield
+        server = create_server()
+        app.state.mcp_http = server.streamable_http_app()
+        async with server.session_manager.run():
+            yield
     finally:
         if pool:
             pool.close()
@@ -46,6 +51,8 @@ app = FastAPI(title="Twiggy Commerce", version="1.0", lifespan=lifespan)
 app.include_router(catalogue)
 app.include_router(cart)
 app.include_router(orders)
+app.router.routes.append(Route("/mcp", Transport()))
+app.get("/.well-known/oauth-protected-resource/mcp")(metadata)
 
 
 def error(req, status, code, **details):

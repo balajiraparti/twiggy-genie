@@ -1,5 +1,7 @@
 # Twiggy MCP | OAuth 2.1 design
 
+**Current boundary.** The [FastMCP implementation](MCP_SERVER.md) accepts only the opaque evaluator bearer. Interactive Auth0 grants and the issuer-specific controls below remain planned. The resource metadata publishes the header method and enabled scopes without advertising an authorization server.
+
 [Architecture](../ARCHITECTURE.md) · [Streaming app](GENIE_STREAMING.md) · [Implementation plan](superpowers/plans/2026-12-22-twiggy-genie.md)
 
 **Decided:** Auth0 for sign-in and OAuth 2.1, Supabase Postgres for application data. Pre-register Genie and Inspector for the first release. Provider configuration and live interoperability remain untested.

@@ -114,7 +114,24 @@ $order = Invoke-RestMethod "$api/orders" -Method Post -Headers $headers -Content
 Invoke-RestMethod "$api/orders/$($order.order_id)" -Headers $headers
 ```
 
-See the [commerce route guide](docs/COMMERCE.md) for cart edits, approval offers, tracking, cancellation and retries. The React preview is independent. No MCP or agent endpoints run in this service.
+See the [commerce route guide](docs/COMMERCE.md) for cart edits, approval offers, tracking, cancellation and retries. The React preview remains independent.
+
+## FastMCP server
+
+The [FastAPI setup](#fastapi-commerce-service) starts both interfaces on one port. After upgrading an existing checkout, reinstall backend/requirements.txt and restart Uvicorn. Use the official Python SDK's Streamable HTTP client with **http://127.0.0.1:8000/mcp** exactly. This is a protocol endpoint, so opening it in a browser or looking for it in Swagger will not list the tools.
+
+1. Follow [test logins and evaluation](#test-logins-and-evaluation) to obtain a token via `POST /api/eval/token`. Each request creates a separate test user.
+2. Set `Authorization: Bearer <token>` on every MCP request. Keep the same token to share one cart and history with REST. Never put credentials in URLs or tool arguments.
+3. Initialize the client and list tools. The default set is `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`.
+4. Show preview terms and collect explicit approval before sending the returned confirmation ID. Above ₹2,000 ask again using the replacement ID. No agent collects consent in this build.
+
+To exercise all eight tools with the [official SDK example](backend/mcp_smoke.py), run this from the repository root with the local server running and evaluation enabled. **This creates two synthetic users, places one simulated order and cancels it** in the configured database. The script uses the original Bengaluru catalogue.
+
+```powershell
+backend/.venv/Scripts/python.exe -m backend.mcp_smoke
+```
+
+See the [MCP guide](docs/MCP_SERVER.md) for a read-only example, permissions, failure handling and isolated tests. Auth0 OAuth, agent and web integration remain pending.
 
 ## Feature status
 
@@ -126,7 +143,8 @@ See the [commerce route guide](docs/COMMERCE.md) for cart edits, approval offers
 | UI3 · Order review, approvals, tracking and receipts | Local preview only |
 | Postgres schema and seed | Verified locally and imported into Supabase |
 | Evaluator profiles, search, carts and simulated orders | FastAPI with Postgres. Verified locally and smoke-tested against Supabase |
-| MCP server and Genie chat | Planned |
+| FastMCP | Eight Streamable HTTP tools with evaluator bearer authentication |
+| Genie chat and Auth0 | Planned |
 | Activity API, evaluation runner and deployment | Planned |
 
 Follow [project status on dev](https://github.com/balajiraparti/twiggy-genie/blob/dev/PROJECT_STATUS.md) for feature dependencies, evidence and the next step.
@@ -152,6 +170,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-23 | Codex designed the agent memory layers and compared pgvector with Chroma. | Checked documentation links, tool names and diagram structure. No runtime integration tested. |
 | 2026-12-23 | Codex implemented FastAPI health checks, psycopg setup and transactional import. | Nine tests passed. Checked Supabase counts and local HTTP probes. |
 | 2026-12-23 | Codex implemented and tested the bearer-authenticated commerce routes. | 23 tests passed on isolated Postgres. One Supabase simulation was placed, cancelled and retrieved after restarting the API. |
+| 2026-12-23 | Codex added the eight FastMCP tools and official SDK smoke client. | 30 backend tests passed with isolated Postgres. Verified two-user discovery, filtering, checkout, tracking and cancellation against Supabase. |
 
 ## Development workflow
 

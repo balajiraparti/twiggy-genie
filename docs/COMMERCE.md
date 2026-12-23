@@ -1,6 +1,6 @@
 ## Commerce API v1
 
-Run the [setup and HTTP example](../README.md#fastapi-commerce-service). Open /docs for parameter types and success responses. All paths below start with /api. Except for evaluator issuance, pass a 24-hour test bearer on every request. Use fictional details. This is an assessment service with simulated orders and no payments.
+Run the [setup and HTTP example](../README.md#fastapi-commerce-service). Open /docs for REST parameter types and success responses. The [FastMCP endpoint](MCP_SERVER.md) uses the same commerce handlers and user tokens. All paths below start with /api. Except for evaluator issuance, pass a 24-hour test bearer on every request. Use fictional details. This is an assessment service with simulated orders and no payments.
 
 | Method and path | Contract |
 |---|---|
@@ -51,4 +51,4 @@ The database clock determines PLACED at 0 seconds, ACCEPTED at 15, PREPARING at 
 
 ### Failures and boundaries
 
-Errors include code, message, retryable and request_id. The X-Request-ID header correlates HTTP attempts. Handle 401 invalid bearer, 404 missing or foreign resource, 409 version or confirmation conflicts, 422 invalid fields or blocked items, 429 rate limiting and 503 storage failures. Keep tokens, private confirmation IDs and full addresses out of logs. The demo does not implement Auth0, browser sessions, external tools, public deployment protections or automatic test-account cleanup.
+Errors include code, message, retryable and request_id. The X-Request-ID header correlates HTTP attempts. Handle 401 invalid bearer, 404 missing or foreign resource, 409 version or confirmation conflicts, 422 invalid fields or blocked items, 429 rate limiting and 503 storage failures. Keep tokens, private confirmation IDs and full addresses out of logs. The demo does not implement Auth0, browser sessions, interactive OAuth grants, public deployment protections or automatic test-account cleanup.
