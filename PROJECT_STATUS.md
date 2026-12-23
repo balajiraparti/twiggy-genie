@@ -4,7 +4,7 @@
 
 **Next up — F02, local FastAPI service.** Start the server locally, return 200 from /healthz and 503 from /readyz until storage is configured. Verify both responses with tests. Keep database setup in F03.
 
-**What works today.** The local integrity checker reads the supplied files. The product has no running API, database, MCP server, agent, dashboard or deployment yet. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
+**What works today.** The checker validates the local files. The [analysis notebook](DATASET_ANALYSIS.ipynb) reproduces catalogue findings and examines all 40 requests. The product has no running API, database, MCP server, agent, dashboard or deployment yet. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
 
 ## How to use this tracker
 
@@ -21,7 +21,7 @@ This file is the source of truth for implementation status. The [PRD](PRD.md) de
 
 | ID | Feature | State | Needs | Completion check and evidence |
 |---|---|---|---|---|
-| F01 | Dataset integrity checker | Done | — | Verify IDs, menus and CSV parity. [Code](backend/check_dataset.py) · [7 tests](backend/tests/test_dataset.py) |
+| F01 | Dataset integrity checker and analysis | Done | — | Verify IDs, menus and CSV parity. Reproduce the report. [Code](backend/check_dataset.py) · [7 tests](backend/tests/test_dataset.py) · [105 notebook checks](DATASET_ANALYSIS.ipynb) |
 | F02 | Local FastAPI service | Ready | — | Start locally and test liveness, readiness and safe error responses |
 | F03 | Postgres connection and migrations | Planned | F02 | Upgrade a disposable database from empty and verify readiness failures |
 | F04 | Catalogue import | Planned | F01 F03 | Import twice with stable IDs, then roll back an invalid import |
@@ -97,3 +97,4 @@ After core checks pass, consider push tracking, opt-in repeat orders and Hinglis
 | 2026-12-22 | F01 | From workspace root, `python backend/check_dataset.py` verified 120 restaurants, 3,000 dishes, 25 per menu, both CSV mirrors and 40 intent IDs. `python -B -m unittest discover -s backend/tests -v` passed 7/7. | F02. Full field validation belongs to import. No agent evaluations run yet. |
 | 2026-12-22 | F40 preparation | Created public main and dev branches. Added [setup and AI usage](README.md), [.env.example](.env.example) and [editable architecture](architecture.drawio). Rechecked F01 with seven passing tests. | Keep publishing each reviewed change separately on dev. Complete live login and evaluation evidence before release. |
 | 2026-12-23 | F32–F37 design | Reviewed the [dashboard design](docs/DASHBOARD_SYSTEM_DESIGN.md) in Stitch. Verified 19 desktop and 6 mobile frames. Replaced photo recommendations with selectable dish names. | Mockups only. Verify with real tools and browser tests when the UI is implemented. |
+| 2026-12-23 | F01 | Ran the [notebook](DATASET_ANALYSIS.ipynb) with nbclient in a fresh Python 3.11 kernel. All 12 code cells completed and 105/105 checks passed. `python -B -m unittest discover -s backend/tests -v` passed 7/7. [Run instructions](README.md#reproduce-the-dataset-analysis). | F02. Customer travel times and live agent outcomes remain unverified. |

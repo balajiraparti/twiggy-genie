@@ -35,6 +35,19 @@ python -B -m unittest discover -s backend/tests -v
 
 Expect 120 restaurants, 3,000 dishes and 40 intent IDs. The checker verifies that each menu contains 25 dishes and that the CSV files match the JSON. To check a different location, pass the folder containing the JSON files to the first command. The tests use the folder shown above.
 
+## Reproduce the dataset analysis
+
+Use the same local extract. In PowerShell, run the following from the repository root. These optional dependencies are separate from the checker.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-analysis.txt
+.\.venv\Scripts\python.exe -m ipykernel install --sys-prefix --name twiggy-audit --display-name "Twiggy audit"
+.\.venv\Scripts\python.exe -m jupyterlab DATASET_ANALYSIS.ipynb
+```
+
+Select **Twiggy audit** and **Restart Kernel and Run All Cells** in the [notebook](DATASET_ANALYSIS.ipynb). Compare the final ledger with the [report](DATASET_ANALYSIS.md). The verified v1 run passed 105/105 checks. Clear outputs before committing to keep the supplied data local.
+
 ## Environment
 
 The checker needs no keys. [.env.example](.env.example) lists proposed settings for future services. When those services are available, copy it to .env locally and fill in only the settings you need. Keep credentials out of Git, screenshots and logs.
@@ -47,7 +60,7 @@ No web login or live endpoint is available yet. The planned evaluator flow creat
 
 | Area | Current status on dev |
 |---|---|
-| Local dataset checker | Implemented with seven tests |
+| Local dataset checker and notebook | Seven tests passed and 105 analysis checks reproduced |
 | Database, account and profile | Planned |
 | Search, carts and simulated orders | Planned |
 | MCP server and Genie chat | Planned |
@@ -69,6 +82,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 |---|---|---|
 | 2026-12-22 | ChatGPT and Codex helped inspect the dataset, draft the product and system designs, write the Python checker and tests, and prepare the repository documentation. | Checked the local catalogue and ran seven tests. The proposed services still need implementation and integration tests. |
 | 2026-12-23 | Google Stitch and Codex helped design the desktop and mobile ordering flows. | Checked the design inventory and removed per-dish photographs. Suggestions show names first. Live interactions remain untested. |
+| 2026-12-23 | Codex built the reproducible catalogue notebook and checked the definition of base dish names. | Executed all 12 code cells and reran the seven dataset tests. Intent counts measure catalogue coverage only. |
 
 ## Development workflow
 

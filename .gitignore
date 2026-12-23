@@ -35,3 +35,4 @@ test-results/
 Thumbs.db
 *.drawio.bkp
 .drafts/
+.ipynb_checkpoints/

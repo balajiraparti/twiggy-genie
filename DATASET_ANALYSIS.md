@@ -2,6 +2,8 @@
 
 The seed supplies a catalogue and behavioural test cases. Users, addresses, carts, approvals, orders and order history must be created by the application. No historical transactions are available for training or measuring popularity.
 
+Run the [audit notebook](DATASET_ANALYSIS.ipynb) using the [setup guide](README.md#reproduce-the-dataset-analysis). Its final ledger compares observations with the figures below.
+
 ## Source audit
 
 Follow the [setup instructions](README.md#local-setup) to download the six source files. The dataset README defines fields, stable IDs, ETA and evaluation rules. Each CSV matches its corresponding JSON in row order and every field after converting scalars to strings and joining allergen lists with semicolons. There are no Excel workbooks. Seed from JSON once to preserve booleans, numbers and arrays. An empty CSV allergen cell represents an empty list.
@@ -24,7 +26,7 @@ Both catalogue tables have consistent keys and no null or blank scalar values. R
 | Dish field | Observed values and role |
 |---|---|
 | id, restaurant_id | Item key and parent reference. D0001 is Mysore Masala Dosa at R001, Chaat Hub 1 in Bengaluru. |
-| name | 230 exact names, 46 base names after stripping parenthetical variants. Only 2,118 unique restaurant/name pairs. |
+| name | 230 exact names, 46 base names when split at the first space followed by an opening parenthesis. Removing only the last suffix gives 47 because of Veg Thali (Coastal). There are 2,118 unique restaurant/name pairs, including 739 pairs with multiple listings. |
 | veg_type | 2,032 veg, 193 egg, 775 nonveg. |
 | jain_friendly | 768 true, all veg. Vegetarian alone does not establish Jain eligibility. |
 | spice_level | Counts from 0 through 5 are 430, 535, 648, 698, 502, 187. Preserve zero despite the README's 1–5 range. |
