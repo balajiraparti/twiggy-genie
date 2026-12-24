@@ -1,6 +1,6 @@
 # Twiggy Genie | API design
 
-**Implementation note.** The [commerce REST guide](COMMERCE.md), generated FastAPI /openapi.json and [FastMCP guide](MCP_SERVER.md) document the running subset. Commerce v1 uses evaluator bearer credentials on both interfaces. Cookie sessions, interactive OAuth, agent and dashboard integration below are still proposals.
+**Implementation note.** The [commerce REST guide](COMMERCE.md), generated FastAPI /openapi.json, [Genie API](GENIE.md) and [FastMCP guide](MCP_SERVER.md) document the running subset. All three use evaluator bearer credentials. Cookie sessions, interactive OAuth and dashboard integration below are still proposals.
 
 **Contract v1 · Design for implementation**  
 [PRD](../PRD.md) · [Dashboard](DASHBOARD_SYSTEM_DESIGN.md) · [Database and transactions](DATABASE_DESIGN.md) · [OAuth](MCP_OAUTH.md) · [Streaming](GENIE_STREAMING.md) · [Activity](ACTIVITY_TAB.md)

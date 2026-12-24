@@ -14,6 +14,7 @@ from .catalog import router as catalogue
 from .db import database_url, dict_row
 from .mcp_server import Transport, create_server, metadata
 from .orders import router as orders
+from .genie.api import router as genie
 
 
 @asynccontextmanager
@@ -51,6 +52,7 @@ app = FastAPI(title="Twiggy Commerce", version="1.0", lifespan=lifespan)
 app.include_router(catalogue)
 app.include_router(cart)
 app.include_router(orders)
+app.include_router(genie)
 app.router.routes.append(Route("/mcp", Transport()))
 app.get("/.well-known/oauth-protected-resource/mcp")(metadata)
 

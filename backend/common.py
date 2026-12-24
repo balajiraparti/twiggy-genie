@@ -98,6 +98,7 @@ def account_transaction(storage, token_digest):
         ).fetchone()
         if not row:
             failure(401, "UNAUTHORIZED")
+        db.execute("select set_config('twiggy.owner_id',%s,true)", (str(row["id"]),))
         yield Account(db, row)
 
 

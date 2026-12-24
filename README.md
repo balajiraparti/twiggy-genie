@@ -123,7 +123,7 @@ The [FastAPI setup](#fastapi-commerce-service) starts both interfaces on one por
 1. Follow [test logins and evaluation](#test-logins-and-evaluation) to obtain a token via `POST /api/eval/token`. Each request creates a separate test user.
 2. Set `Authorization: Bearer <token>` on every MCP request. Keep the same token to share one cart and history with REST. Never put credentials in URLs or tool arguments.
 3. Initialize the client and list tools. The default set is `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`.
-4. Show preview terms and collect explicit approval before sending the returned confirmation ID. Above ₹2,000 ask again using the replacement ID. No agent collects consent in this build.
+4. Direct MCP clients must show preview terms and collect explicit approval before sending the confirmation ID. Above ₹2,000 ask again using the replacement ID. Genie handles these decisions for chat.
 
 To exercise all eight tools with the [official SDK example](backend/mcp_smoke.py), run this from the repository root with the local server running and evaluation enabled. **This creates two synthetic users, places one simulated order and cancels it** in the configured database. The script uses the original Bengaluru catalogue.
 
@@ -131,7 +131,13 @@ To exercise all eight tools with the [official SDK example](backend/mcp_smoke.py
 backend/.venv/Scripts/python.exe -m backend.mcp_smoke
 ```
 
-See the [MCP guide](docs/MCP_SERVER.md) for a read-only example, permissions, failure handling and isolated tests. Auth0 OAuth, agent and web integration remain pending.
+See the [MCP guide](docs/MCP_SERVER.md) for a read-only example, permissions, failure handling and isolated tests.
+
+## Try Genie in a terminal
+
+Follow the FastAPI setup above. For an existing database, reinstall requirements and rerun `python -m backend.db init` using the backend environment. Set `ENABLE_GENIE=true` and `ENABLE_EVAL_TOKENS=true` locally before starting Uvicorn. Keep this demo on loopback. Configure GROQ_API_KEY, GOOGLE_API_KEY and OPENROUTER_API_KEY in the ignored root .env for model fallback. Set `GENIE_PROVIDERS=` to keep requests offline. Model calls may use quota. Only enter synthetic food requests.
+
+In a second PowerShell window, run `backend/.venv/Scripts/python.exe -m backend.genie`. Each launch creates a fresh evaluator. Try `/on`, `remember I like spicy rice for dinner`, `/new`, `find spicy rice for dinner under 300`, `first`, `yes`, then `preview`. A further yes places a simulated order. Use `/memory`, `/history` and `/quit`. See [Genie endpoints, fallback and tests](docs/GENIE.md).
 
 ## Feature status
 
@@ -144,7 +150,8 @@ See the [MCP guide](docs/MCP_SERVER.md) for a read-only example, permissions, fa
 | Postgres schema and seed | Verified locally and imported into Supabase |
 | Evaluator profiles, search, carts and simulated orders | FastAPI with Postgres. Verified locally and smoke-tested against Supabase |
 | FastMCP | Eight Streamable HTTP tools with evaluator bearer authentication |
-| Genie chat and Auth0 | Planned |
+| Genie API and terminal | LangGraph, all eight tools, SSE, working memory, opt-in preferences and episodes |
+| Auth0 and live React integration | Planned |
 | Activity API, evaluation runner and deployment | Planned |
 
 Follow [project status on dev](https://github.com/balajiraparti/twiggy-genie/blob/dev/PROJECT_STATUS.md) for feature dependencies, evidence and the next step.
@@ -153,7 +160,7 @@ Follow [project status on dev](https://github.com/balajiraparti/twiggy-genie/blo
 
 The checker reads the original files without changing them. It checks IDs first, counts dishes per restaurant, then compares every CSV row with the matching JSON record. It exits with code 1 if a check fails.
 
-Read the [system design](ARCHITECTURE.md) or open [architecture.drawio](architecture.drawio) in diagrams.net. The first five pages cover the planned services, core data model, order approval, design trade-offs and [Genie memory pattern](memory-pattern.md). Page six shows the implemented commerce API. Persistent memory and vector search are planned. The preview clears its session on refresh.
+Read the [system design](ARCHITECTURE.md) or open [architecture.drawio](architecture.drawio) in diagrams.net. The first five pages cover the target services, data model, approval, trade-offs and [memory pattern](memory-pattern.md). Pages six and seven show the implemented commerce API and agent. The separate web preview clears its session on refresh.
 
 The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database guide](docs/DATABASE_DESIGN.md) explains the tables, indexes and checkout transactions.
 
@@ -171,6 +178,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-23 | Codex implemented FastAPI health checks, psycopg setup and transactional import. | Nine tests passed. Checked Supabase counts and local HTTP probes. |
 | 2026-12-23 | Codex implemented and tested the bearer-authenticated commerce routes. | 23 tests passed on isolated Postgres. One Supabase simulation was placed, cancelled and retrieved after restarting the API. |
 | 2026-12-23 | Codex added the eight FastMCP tools and official SDK smoke client. | 30 backend tests passed with isolated Postgres. Verified two-user discovery, filtering, checkout, tracking and cancellation against Supabase. |
+| 2026-12-23 | Codex built Genie with LangGraph, model fallback, MCP, history and memory controls. | 40 backend tests passed on disposable Postgres. Verified three provider routes separately and the simulated HTTP journey against Supabase. |
 
 ## Development workflow
 

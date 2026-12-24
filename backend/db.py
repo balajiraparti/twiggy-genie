@@ -45,6 +45,19 @@ def initialize(conn):
         "select 1 from twiggy.schema_version where version=1"
     ).fetchone():
         raise RuntimeError("Unsupported schema")
+    if not conn.execute("select to_regclass('twiggy.conversations') as t").fetchone()[
+        "t"
+    ]:
+        conn.execute((HERE / "genie/schema.sql").read_text(encoding="utf8"))
+    if (
+        conn.execute(
+            "select 1 from pg_available_extensions where name='vector'"
+        ).fetchone()
+        and not conn.execute(
+            "select 1 from information_schema.columns where table_schema='twiggy' and table_name='preference_facts' and column_name='embedding'"
+        ).fetchone()
+    ):
+        conn.execute((HERE / "genie/vector.sql").read_text(encoding="utf8"))
 
 
 def seed(conn, folder=DEFAULT):

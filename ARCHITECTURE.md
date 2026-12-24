@@ -6,7 +6,7 @@ See the [running REST surface](docs/COMMERCE.md) and page six of the diagram. Th
 
 **Commerce v1 implementation.** [FastAPI](backend/main.py) uses psycopg 3 and a versioned [SQL bootstrap](backend/schema.sql) on Postgres. The normalized SQLAlchemy and Alembic model below remains a longer-term design. The private schema groups profile, cart, offer and active review on one account row to serialize mutations per owner. Orders and operations have separate rows. This simplifies single-cart transactions at the cost of per-user write contention.
 
-The proposed [Genie memory pattern](memory-pattern.md) extends F25–F31 with optional owner-scoped preferences in pgvector and time-ordered episodes. Commerce retains authority over eligibility, approval and receipts. See page five of the editable diagram.
+[Genie v1](docs/GENIE.md) uses a LangGraph router with read-only LLM interpretation and a deterministic consent controller. The official MCP client uses the same authenticated ASGI endpoint inside FastAPI. Each turn claims one owner slot, releases the database connection for external work, then commits state and sanitized activity together. This serializes a diner's chats and adds round trips, but keeps model retries separate from writes. [Memory](memory-pattern.md) combines per-chat state, optional scoped pgvector facts and dated episodes. See pages five and seven of the editable diagram for the target and current implementation.
 
 Open [architecture.drawio](architecture.drawio) in diagrams.net to edit the system overview, core data model, checkout flow and trade-offs. The service design is planned. See [project status](PROJECT_STATUS.md) for verified work.
 

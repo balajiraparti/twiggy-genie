@@ -1,6 +1,6 @@
 # Twiggy Genie memory pattern
 
-**Design proposal · 23 December 2026 · Implementation deferred.** This is a plan for the Python agent. The React preview still resets on refresh. No vector extension, database objects, token issuer, model or MCP tools are provisioned by this document.
+**Implementation update · 23 December 2026.** [Genie v1](docs/GENIE.md) implements conversation state, opt-in semantic preferences and dated episodes with evaluator identities. See the [schema](backend/genie/schema.sql), [vector migration](backend/genie/vector.sql) and [tests](backend/tests/test_genie.py). The original target below includes future work. V1 keeps six compact turn outcomes, embeds a small food vocabulary synchronously on the fact row, and summarizes verified outcomes with templates. It has no background jobs, general language embeddings or automatic inference of preferences. The React preview remains separate.
 
 ## What should Genie remember?
 
