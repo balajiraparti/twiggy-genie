@@ -1,10 +1,6 @@
 """Read-only interpretation. No planner output is an instruction to mutate the cart."""
 
-import re
-
-from starlette.concurrency import run_in_threadpool
-
-from . import memory, providers
+from . import memory
 
 
 def reply(text, kind="clarify", **data):
@@ -28,84 +24,36 @@ def constraints(f):
     return result
 
 
-def parse(text, old, plan):
-    t = text.lower()
+def filters(old, plan):
     f = dict(old)
-    if plan:
-        changes = plan.model_dump(
-            exclude_none=True, exclude_defaults=True, exclude={"intent"}
-        )
-        for k, v in changes.items():
-            if k in ("max_price", "max_eta_minutes", "max_spice"):
-                f[k] = min(f.get(k, v), v)
-            elif k == "min_spice":
-                f[k] = max(f.get(k, v), v)
-            elif k == "exclude_allergens":
-                f[k] = sorted(set(f.get(k, []) + v))
-            elif k == "diet" and f.get(k) in ("veg", "jain"):
-                continue
-            else:
-                f[k] = v
-    for c in memory.CUISINES:
-        if c.lower() in t:
-            f["cuisine"] = c
-    if "dessert" in t or "something sweet" in t:
-        f["cuisine"] = "Desserts"
-    if re.search(r"\bjain\b", t):
-        f["diet"] = "jain"
-    elif re.search(r"\b(vegetarian|veg)\b", t) and f.get("diet") != "jain":
-        f["diet"] = "veg"
-    if "not spicy" in t or "mild" in t:
-        f["max_spice"] = min(2, f.get("max_spice", 5))
-    elif "spicy" in t:
-        f["min_spice"] = max(4, f.get("min_spice", 0))
-    price = re.search(
-        r"(under|below|less than|within|up to|max|budget)\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\s*min)",
-        t,
-    )
-    if price:
-        cap = int(price[2]) - int(price[1] in ("under", "below", "less than"))
-        f["max_price"] = min(old.get("max_price", cap), cap)
-    eta = re.search(r"(\d+)\s*min", t)
-    if eta:
-        f["max_eta_minutes"] = min(int(eta[1]), old.get("max_eta_minutes", int(eta[1])))
-    for alias, key in [
-        ("peanut", "peanut"),
-        ("dairy", "dairy"),
-        ("milk", "dairy"),
-        ("soy", "soy"),
-        ("egg", "egg"),
-        ("tree nut", "tree_nut"),
-        ("gluten", "gluten"),
-        ("shellfish", "shellfish"),
-    ]:
-        if re.search(
-            r"(?:avoid|no|without|allergic to|exclude)\s+"
-            + alias
-            + r"s?\b|"
-            + alias
-            + r"[- ]free",
-            t,
+    for key in (
+        "query",
+        "cuisine",
+        "max_price",
+        "max_eta_minutes",
+        "min_spice",
+        "max_spice",
+        "diet",
+        "exclude_allergens",
+    ):
+        val = getattr(plan, key)
+        if val is None or val == "" or val == []:
+            continue
+        if key.startswith("max_"):
+            val = min(val, f.get(key, val))
+        elif key == "min_spice":
+            val = max(val, f.get(key, val))
+        elif key == "exclude_allergens":
+            val = sorted(set(val + f.get(key, [])))
+        elif (
+            key == "diet"
+            and f.get(key) == "jain"
+            or key == "diet"
+            and f.get(key) == "veg"
+            and val != "jain"
         ):
-            f["exclude_allergens"] = sorted(set(f.get("exclude_allergens", []) + [key]))
-    if not plan or not plan.query:
-        for name in [
-            "schezwan fried rice",
-            "egg fried rice",
-            "prawn curry",
-            "chicken biryani",
-            "paneer biryani",
-            "dosa",
-            "biryani",
-            "noodles",
-            "rice",
-            "paneer",
-            "salad",
-            "idli",
-        ]:
-            if name in t:
-                f["query"] = name
-                break
+            continue
+        f[key] = val
     return f
 
 
@@ -123,76 +71,28 @@ def options(work, candidates, lead):
 
 
 async def discover(run):
-    turn, work, text = run.turn, run.work, run.text
+    turn, work, p = run.turn, run.work, run.plan
+    more = p.intent == "more"
     old = work.get("filters", {})
-    if text == "more":
+    if more:
         if work.get("remaining"):
             return options(work, work["remaining"], "Which dish would you like?")
         if not work.get("cursor"):
             return reply("There are no more options. What would you like to change?")
-    if text.startswith(("yes,", "yes ", "confirm ", "approve ")):
-        return reply(
-            "I paused that decision. Which change should I make before a new review?"
-        )
-    if providers.safe_message(text) != text:
-        return reply(
-            "Please leave personal details out of chat. What would you like to eat?"
-        )
-    if re.search(
-        r"^(something nice|anything|something|i.?m hungry|food|help|hi|hello|surprise me)[.!? ]*$",
-        text,
-    ):
-        return reply("Would you prefer a spicy meal, something mild or a dessert?")
-    if re.search(r"^(yes|no|ok|confirm|approve|go ahead|place order)[.!? ]*$", text):
-        return reply(
-            "There is no pending decision. Would you like to review your cart?"
-        )
-    rid = re.search(r"\br\d{3}\b", text)
-    plan = None
-    if not rid and text != "more":
-        events = []
-        plan = await providers.interpret(
-            text, {"filters": old, "previous": work.get("recent", [])[-6:]}, events
-        )
-        for e in events:
-            turn.event(e.pop("type"), **e)
-        if plan and plan.intent == "cart":
-            return await run.cart()
-        if plan and plan.intent in ("history", "track"):
-            return await run.history(plan.intent == "track")
-    f = parse(text, old, plan)
-    if re.search(r"\ballerg\w*|\bwithout\b|\bavoid\b|\bfree\b", text) and not parse(
-        text, {}, None
-    ).get("exclude_allergens"):
-        return reply(
-            "Which allergen should I exclude? I can filter recorded peanut, tree nut, dairy, egg, soy, gluten and shellfish tags."
-        )
-    if (
-        plan
-        and plan.intent == "clarify"
-        and not parse(text, {}, None)
-        and "usual" not in text
-    ):
-        return reply("Which dish or cuisine would you like to try?")
-    if text == "more" and work.get("cursor"):
+    rid = p.restaurant_id if p.intent == "menu" else None
+    if p.intent == "menu" and (not rid or rid.lower() not in run.text):
+        return reply("Which restaurant ID should I open?")
+    f = filters(old, p)
+    if more:
         f["cursor"] = work["cursor"]
-    if (
-        not f
-        and not rid
-        and not re.search(
-            "usual|recommend|restaurant|menu|options|lunch|dinner|breakfast|nearby",
-            text,
-        )
-    ):
-        return reply("Which dish or cuisine would you like to try?")
     if f.get("max_price", 1) < 1 or f.get("max_spice", 5) < f.get("min_spice", 0):
         return reply("These limits conflict. What should I change for this search?")
     diet = f.get("diet")
     args = {k: v for k, v in f.items() if k != "diet"}
     if diet in ("veg", "jain"):
         args["veg_only"] = True
-    if rid or (text == "more" and work.get("restaurant")):
-        restaurant = rid[0].upper() if rid else work["restaurant"]
+    if rid or (more and work.get("restaurant")):
+        restaurant = rid.upper() if rid else work["restaurant"]
         work["restaurant"] = restaurant
         result = await run.tools.call("get_menu", restaurant_id=restaurant, **args)
         page = result["dishes"]
@@ -219,11 +119,7 @@ async def discover(run):
             "No open listing matches those requirements. Would you like a different cuisine?",
             "no_matches",
         )
-    facts = (
-        []
-        if "ignore preferences" in text
-        else await run_in_threadpool(turn.recall, text)
-    )
+    facts = [] if p.ignore_preferences else run.facts
     if facts:
         candidates.sort(key=lambda d: -memory.score(d, facts))
         turn.event("decision", outcome="ranked_eligible_dishes", facts=len(facts))

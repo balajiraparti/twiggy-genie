@@ -3,6 +3,7 @@
 import secrets
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from time import perf_counter
 
 from psycopg.types.json import Jsonb
 
@@ -44,7 +45,10 @@ class Turn:
         self.body = body
         self.events = []
         self.operation = None
-        self.fact = None
+        self.clock = perf_counter()
+        self.queued = False
+        self.extract = False
+        self.shared = False
         self.episode = None
         self.started = now()
 
@@ -135,6 +139,50 @@ class Turn:
             if operation:
                 self.operation = operation
 
+    def still_enabled(self):
+        with self.connection() as db:
+            return (
+                self.settings["enabled"]
+                and memory.settings(db, self.owner) == self.settings
+            )
+
+    def history(self):
+        if "since" not in self.state:
+            return []
+        with self.connection() as db:
+            return db.execute(
+                """select seq,input,output->>'text' as answer from twiggy.turns
+               where owner_id=%s and conversation_id=%s and seq>=%s and status='DONE'
+               order by seq desc limit 6""",
+                (*self.ids[:2], self.state["since"]),
+            ).fetchall()
+
+    def past_carts(self):
+        with self.connection() as db:
+            return db.execute(
+                """select finished_at::text as at,output->'cart'->'lines' as lines,output->'cart'->'total' as total
+                from twiggy.turns where owner_id=%s and status='DONE' and output ? 'cart' order by seq desc limit 5""",
+                (self.owner,),
+            ).fetchall()
+
+    def preferences(self):
+        with self.connection() as db:
+            if (
+                not self.settings["enabled"]
+                or memory.settings(db, self.owner) != self.settings
+            ):
+                return [], False
+            pending = bool(
+                db.execute(
+                    "select 1 from twiggy.memory_jobs where owner_id=%s and generation=%s and kind='extract'",
+                    (self.owner, self.settings["generation"]),
+                ).fetchone()
+            )
+            return db.execute(
+                "select value from twiggy.preference_facts where owner_id=%s and expires_at>clock_timestamp() order by confirmed_at desc",
+                (self.owner,),
+            ).fetchall(), pending
+
     def recall(self, text):
         if not self.settings["enabled"]:
             return []
@@ -189,39 +237,37 @@ class Turn:
                 self.settings["enabled"]
                 and memory.settings(db, self.owner, True) == self.settings
             )
-            if self.fact:
-                if same:
-                    memory.save(db, self.ids, self.fact)
-                else:
-                    reply = {
-                        "text": "Turn on personalization before saving a preference.",
-                        "kind": "clarify",
-                    }
+            jobs = []
+            if same and status == "DONE" and self.extract:
+                jobs.append("extract")
             if self.episode and same:
                 summary, order = self.episode
+                jobs.append("episode")
+                personal = reply["kind"] == "receipt" and not self.shared
+                if personal:
+                    jobs.append("order")
                 db.execute(
-                    """insert into twiggy.episodes(owner_id,conversation_id,turn_id,started_at,summary,outcome,order_id)
-                 values (%s,%s,%s,%s,%s,%s,%s)""",
+                    """insert into twiggy.episodes(owner_id,conversation_id,turn_id,started_at,summary,outcome,order_id,personal_order_generation)
+                 values (%s,%s,%s,%s,%s,%s,%s,%s)""",
                     (
                         *self.ids,
                         self.state.get("episode_start", self.started),
                         summary,
                         reply["kind"],
                         order,
+                        self.settings["generation"] if personal else None,
                     ),
                 )
             if self.episode:
                 self.state.pop("episode_start", None)
             self.event("decision", outcome=reply["kind"])
-            self.state["recent"] = (
-                self.state.get("recent", [])
-                + [
-                    {
-                        "result": reply["kind"],
-                        "options": [d["name"] for d in reply.get("suggestions", [])],
-                    }
-                ]
-            )[-6:]
+            self.state.pop("recent", None)
+            self.state.setdefault("since", self.seq)
+            self.event(
+                "timing",
+                duration_ms=round(1000 * (perf_counter() - self.clock)),
+                jobs=jobs,
+            )
             output = dict(
                 reply,
                 turn_id=self.body.turn_id,
@@ -235,6 +281,18 @@ class Turn:
                 where owner_id=%s and conversation_id=%s and turn_id=%s and status='RUNNING'""",
                 (Jsonb(output), Jsonb(self.events), status, *self.ids),
             )
+            for kind in jobs:
+                db.execute(
+                    """insert into twiggy.memory_jobs(owner_id,conversation_id,turn_id,generation,kind,due_at)
+                 values (%s,%s,%s,%s,%s,clock_timestamp()+%s*interval '1 second')""",
+                    (
+                        *self.ids,
+                        self.settings["generation"],
+                        kind,
+                        151 if kind == "order" else 0,
+                    ),
+                )
+                self.queued = True
             if not updated.rowcount:
                 failure(409, "TURN_CONFLICT")
             db.execute(

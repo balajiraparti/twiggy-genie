@@ -37,9 +37,14 @@ def issue(body: Signup, request: Request):
                 allergens_acknowledged=True,
             ),
         )
-        db.execute(
-            "insert into twiggy.accounts(token_digest,expires_at,profile) values(%s,clock_timestamp()+interval '24 hours',%s)",
+        user = db.execute(
+            "insert into twiggy.accounts(token_digest,expires_at,profile) values(%s,clock_timestamp()+interval '24 hours',%s) returning id",
             (digest(token), Jsonb(profile)),
+        ).fetchone()
+        db.execute("select set_config('twiggy.owner_id',%s,true)", (str(user["id"]),))
+        db.execute(
+            "insert into twiggy.memory_settings(owner_id,enabled) values(%s,true)",
+            (user["id"],),
         )
     return {"token": token}
 

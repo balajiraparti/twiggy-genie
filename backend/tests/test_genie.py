@@ -1,14 +1,78 @@
+import json
+import time
 from uuid import uuid4
 
 import pytest
 
-from backend.genie import memory, providers
+from backend.genie import learning, memory, providers
 
 
 @pytest.fixture
 def app(client, monkeypatch):
     monkeypatch.setenv("ENABLE_GENIE", "true")
-    monkeypatch.setenv("GENIE_PROVIDERS", "")
+    monkeypatch.setenv("GENIE_PROVIDERS", "groq")
+    # Script the external model boundary only. The real graph, worker, MCP and SQL run.
+    answers = {
+        "find spicy rice under 300": {
+            "intent": "search",
+            "query": "rice",
+            "min_spice": 4,
+            "max_price": 299,
+        },
+        "find rice without soy": {
+            "intent": "search",
+            "query": "rice",
+            "exclude_allergens": ["soy"],
+        },
+        "menu R019": {"intent": "menu", "restaurant_id": "R019"},
+        "add D0452": {"intent": "edit", "operation": "add", "dish_id": "D0452"},
+        "swap D0452 for D0451": {
+            "intent": "edit",
+            "operation": "swap",
+            "dish_id": "D0452",
+            "replacement_dish_id": "D0451",
+        },
+        "make it two": {"intent": "edit", "operation": "set", "quantity": 2},
+        "make it eight": {"intent": "edit", "operation": "set", "quantity": 8},
+        "the first one": {"intent": "select", "position": 1},
+        "what do you remember": "preferences",
+        "past decisions": "episodes",
+        "usual dinner": "search",
+        "preview": "preview",
+        "could you preview my order?": "preview",
+        "track order": "track",
+        "last order": "history",
+        "cancel order": "cancel",
+        "view cart": "cart",
+        "more": "more",
+        "new search": "reset",
+        "prior baskets": "cart_history",
+    }
+    tastes = {
+        "remember spicy rice": ("any", "spicy rice"),
+        "remember spicy rice for dinner": ("dinner", "spicy rice"),
+        "remember mild for dinner": ("dinner", "mild"),
+        "remember I like South Indian breakfast": ("breakfast", "South Indian"),
+    }
+
+    async def model(client, name, prompt, *args):
+        data = json.loads(prompt)
+        message = data["request"]
+        if args:
+            if message in tastes:
+                scope, value = tastes[message]
+                return learning.Learning(
+                    preferences=[learning.Preference(scope=scope, value=value)]
+                )
+            return learning.Episode(highlights=[0, 99])
+        answer = answers.get(message, "learn" if message in tastes else "clarify")
+        return (
+            providers.Plan(intent=answer)
+            if isinstance(answer, str)
+            else providers.Plan(**answer)
+        )
+
+    monkeypatch.setattr(providers, "ask", model)
     return client
 
 
@@ -74,6 +138,12 @@ def test_purchase(app):
     assert ask("yes")["kind"] == "cancelled"
     path = f"/api/conversations/{cid}"
     events = app.get(path + "/activity?limit=100", headers=h).json()
+    if len(events) == 100:
+        events.extend(
+            app.get(
+                path + f"/activity?after={events[-1]['trace_seq']}&limit=100", headers=h
+            ).json()
+        )
     assert len({e["tool"] for e in events if "tool" in e}) == 8
     assert app.delete(path + "?confirmed=true", headers=h).is_success
     assert say(app, h, start(app, h), "last order")["receipt"]["status"] == "CANCELLED"
@@ -118,11 +188,23 @@ def test_private_memory(app):
     def read():
         return app.get("/api/memory", headers=h).json()
 
+    assert read()["enabled"]
+    app.put("/api/memory", headers=h, json={"enabled": False})
     ask("remember spicy rice")
     assert not read()["facts"]
     app.put("/api/memory", headers=h, json={"enabled": True})
+
+    def learned(value):
+        for _ in range(80):
+            if any(f["value"] == value for f in read()["facts"]):
+                return
+            time.sleep(0.05)
+        pytest.fail("Learning job did not complete")
+
     ask("remember spicy rice for dinner")
+    learned("spicy rice")
     ask("remember mild for dinner")
+    learned("mild")
     assert [(f["revision"], f["value"]) for f in read()["facts"]] == [(2, "mild")]
     ask("remember my friend likes spicy food")
     assert read()["facts"][0]["revision"] == 2
@@ -147,6 +229,7 @@ def test_private_memory(app):
     app.delete("/api/memory?confirmed=true&scope=dinner&attribute=spice", headers=h)
     assert not read()["facts"]
     ask("remember I like South Indian breakfast")
+    learned("South Indian")
     ask("add D0452")
     ask("preview")
     ask("no")
@@ -163,7 +246,9 @@ def test_fallback_and_events(app, monkeypatch):
     cid = start(app, h)
     calls = []
 
-    async def fake(client, name, prompt):
+    async def fake(client, name, prompt, *args):
+        if args:
+            return learning.Episode(highlights=[])
         calls.append(name)
         assert h["Authorization"].split()[1] not in prompt
         if name == "groq":
@@ -219,7 +304,9 @@ def test_stop(app, monkeypatch):
     started = threading.Event()
     release = threading.Event()
 
-    async def delayed(*args):
+    async def delayed(*args, **kwargs):
+        if kwargs:
+            return learning.Episode(highlights=[])
         started.set()
         await asyncio.to_thread(release.wait, 5)
         return providers.Plan(intent="search", query="rice")
@@ -360,7 +447,153 @@ def test_fragmented_stream_and_selection(app):
     )
     fragmented = httpx.Response(200, content=(bytes([n]) for n in result.content))
     frames = list(events(fragmented.iter_lines()))
+    assert frames[0]["type"] == "greeting"
+    assert frames[1]["type"] == "retrieval"
+    assert set(frames[1]["stages_ms"]) == {"history", "recall", "episodes"}
     assert frames[-1]["kind"] == "preview"
     assert "confirmation_id" not in result.text
     assert say(app, h, cid, "yes?")["kind"] != "receipt"
     assert say(app, h, cid, "yes")["kind"] == "clarify"
+
+
+def test_outage_preserves_controls_and_consent(app, monkeypatch):
+    h = user(app)
+    cid = start(app, h)
+    monkeypatch.setenv("GENIE_PROVIDERS", "")
+
+    def ask(m):
+        return say(app, h, cid, m)
+
+    assert ask("add D0452")["kind"] == "unavailable"
+    assert ask({"type": "cart"})["cart"]["lines"] == []
+    ask({"type": "edit", "operation": "add", "dish_id": "D0452", "quantity": 1})
+    p = ask({"type": "preview"})
+    receipt = ask({"type": "confirm", "stage": "FIRST", "review_ref": p["review_ref"]})[
+        "receipt"
+    ]
+    assert ask({"type": "track"})["receipt"]["order_id"] == receipt["order_id"]
+    ask({"type": "cancel"})
+    assert ask("yes")["kind"] == "cancelled"
+    assert ask("yes")["kind"] == "clarify"
+
+
+def test_message_history_and_recall(app, monkeypatch):
+    h = user(app)
+    cid = start(app, h)
+    say(app, h, cid, "add D0452")
+    assert say(app, h, cid, "prior baskets")["carts"][0]["total"] == 286
+    say(app, h, cid, "preview")
+    say(app, h, cid, "no")
+    say(app, h, cid, "remember mild for dinner")
+    for _ in range(100):
+        if app.get("/api/memory", headers=h).json()["facts"]:
+            break
+        time.sleep(0.04)
+    seen = []
+
+    async def capture(client, name, prompt, *args):
+        if args:
+            return learning.Episode(highlights=[])
+        seen.append(json.loads(prompt)["food_context"])
+        return providers.Plan(intent="clarify")
+
+    monkeypatch.setattr(providers, "ask", capture)
+    say(app, h, cid, "usual dinner")
+    say(app, h, start(app, h), "usual dinner")
+    other = user(app)
+    say(app, other, start(app, other), "usual dinner")
+    assert seen[0]["history"][0] == ["human", "add D0452"]
+    assert seen[0]["history"][1][0] == "ai"
+    assert seen[1]["history"] == []
+    assert seen[1]["preferences"] == [["dinner", "mild"]]
+    assert seen[1]["episodes"][0]["summary"].startswith("Declined")
+    assert not any(seen[2][key] for key in ("preferences", "episodes", "history"))
+    assert "review_ref" not in str(seen) and "confirmation_id" not in str(seen)
+
+
+def test_erasure_while_learning(app, monkeypatch):
+    import asyncio
+    import threading
+
+    h = user(app)
+    cid = start(app, h)
+    started = threading.Event()
+    release = threading.Event()
+    done = threading.Event()
+    original = learning.finish
+
+    def finish(*args):
+        original(*args)
+        if args[1]["kind"] == "extract":
+            done.set()
+
+    monkeypatch.setattr(learning, "finish", finish)
+
+    async def delayed(client, name, prompt, *args):
+        if not args:
+            return providers.Plan(intent="learn")
+        if json.loads(prompt)["food_context"]["task"] == "extract":
+            started.set()
+            await asyncio.to_thread(release.wait, 5)
+            return learning.Learning(preferences=[learning.Preference(value="crispy")])
+        return learning.Episode(highlights=[])
+
+    monkeypatch.setattr(providers, "ask", delayed)
+    say(app, h, cid, "Crispy things are my favourite")
+    assert started.wait(3)
+    assert app.delete("/api/memory?confirmed=true", headers=h).is_success
+    release.set()
+    assert done.wait(3)
+    assert app.get("/api/memory", headers=h).json()["facts"] == []
+
+
+def test_order_learning_requires_two_fulfilled_receipts(app, monkeypatch):
+    h = user(app)
+    cid = start(app, h)
+    pool = app.app.state.pool
+
+    def purchase():
+        say(app, h, cid, "add D0452")
+        say(app, h, cid, "preview")
+        return say(app, h, cid, "yes")
+
+    first = purchase()
+    second = purchase()
+    ids = [first["receipt"]["order_id"], second["receipt"]["order_id"]]
+    with pool.connection() as db:
+        uid = db.execute(
+            "select owner_id from twiggy.conversations where id=%s", (cid,)
+        ).fetchone()["owner_id"]
+        key = (uid, cid, second["turn_id"])
+        assert not learning.repeated(db, key, 0)
+        for i, oid in enumerate(ids):
+            db.execute(
+                "update twiggy.orders set placed_at=clock_timestamp()-interval '160 seconds' where id=%s",
+                (oid,),
+            )
+            assert bool(learning.repeated(db, key, 0)) == bool(i)
+        assert "Chinese" in learning.repeated(db, key, 0)
+        assert not learning.repeated(db, key, 2)
+        db.execute(
+            "update twiggy.memory_jobs set due_at=clock_timestamp() where owner_id=%s and kind='order'",
+            (uid,),
+        )
+
+    async def model(*args):
+        if args[-1] is learning.Episode:
+            return learning.Episode(highlights=[])
+        return learning.Learning(
+            preferences=[
+                learning.Preference(value="Chinese"),
+                learning.Preference(value="Healthy"),
+            ]
+        )
+
+    monkeypatch.setattr(providers, "ask", model)
+    app.portal.call(app.app.state.memory_wake.set)
+    for _ in range(100):
+        facts = app.get("/api/memory", headers=h).json()["facts"]
+        if facts:
+            break
+        time.sleep(0.04)
+    assert [f["value"] for f in facts] == ["Chinese"]

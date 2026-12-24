@@ -2,6 +2,8 @@
 
 **Implementation note.** The [commerce REST guide](COMMERCE.md), generated FastAPI /openapi.json, [Genie API](GENIE.md) and [FastMCP guide](MCP_SERVER.md) document the running subset. All three use evaluator bearer credentials. Cookie sessions, interactive OAuth and dashboard integration below are still proposals.
 
+**Genie v2 update.** The running [chat contract](GENIE.md) accepts typed controls even when all providers are down. Activity adds greeting, parallel retrieval timing and background learning events. New evaluator profiles enable automatic personalization.
+
 **Contract v1 · Design for implementation**  
 [PRD](../PRD.md) · [Dashboard](DASHBOARD_SYSTEM_DESIGN.md) · [Database and transactions](DATABASE_DESIGN.md) · [OAuth](MCP_OAUTH.md) · [Streaming](GENIE_STREAMING.md) · [Activity](ACTIVITY_TAB.md)
 

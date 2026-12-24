@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
@@ -12,9 +13,10 @@ from starlette.routing import Route
 from .cart import router as cart
 from .catalog import router as catalogue
 from .db import database_url, dict_row
+from .genie.api import router as genie
+from .genie.learning import worker
 from .mcp_server import Transport, create_server, metadata
 from .orders import router as orders
-from .genie.api import router as genie
 
 
 @asynccontextmanager
@@ -36,12 +38,25 @@ async def lifespan(app):
         )
         pool.open()
     app.state.pool = pool
+    app.state.memory_wake = asyncio.Event()
+    workers = (
+        [
+            asyncio.create_task(worker(pool, app.state.memory_wake, extract))
+            for extract in (True, False)
+        ]
+        if pool
+        else []
+    )
     try:
         server = create_server()
         app.state.mcp_http = server.streamable_http_app()
         async with server.session_manager.run():
             yield
     finally:
+        for task in workers:
+            task.cancel()
+        if workers:
+            await asyncio.gather(*workers, return_exceptions=True)
         if pool:
             pool.close()
 

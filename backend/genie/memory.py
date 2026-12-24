@@ -1,11 +1,9 @@
-"""Small, interpretable food embedding. Only explicit, allowlisted preferences persist."""
+"""Small, interpretable food embedding. Persist only validated food concepts."""
 
 import math
-import re
+import string
 
 from psycopg import Error
-
-from .providers import safe_message
 
 MODEL = "food-concepts-v1"
 # Each coordinate represents a food concept, not a user or an identifier.
@@ -49,7 +47,7 @@ CUISINES = (
 
 
 def embed(text):
-    words = set(re.findall(r"[a-z-]+", text.lower()))
+    words = {word.strip(string.punctuation) for word in text.lower().split()}
     for phrase in ("south indian", "north indian", "street food"):
         if phrase in text.lower():
             words.add(phrase.replace(" ", "-"))
@@ -60,43 +58,6 @@ def cosine(a, b):
     return sum(x * y for x, y in zip(a, b)) / max(
         1, math.sqrt(sum(x * x for x in a) * sum(y * y for y in b))
     )
-
-
-def preference(text):
-    t = safe_message(text).lower()
-    if re.search(
-        r"\b(friend|guest|not|never|allerg\w*|avoid|today|tonight|without|don't|no|forget)\b",
-        t,
-    ):
-        return None
-    slot = next((s for s in SLOTS if s in t), "any")
-    for c in CUISINES:
-        if c.lower() in t:
-            return (slot, "cuisine", c)
-    for v in (
-        "spicy",
-        "mild",
-        "crispy",
-        "creamy",
-        "tangy",
-        "rice",
-        "dosa",
-        "noodles",
-        "paneer",
-        "chicken",
-        "salad",
-    ):
-        if re.search(r"\b" + v + r"\b", t):
-            val = v + " rice" if v in ("spicy", "mild") and "rice" in t else v
-            return (
-                slot,
-                "spice"
-                if v in ("spicy", "mild")
-                else "texture"
-                if v in ("crispy", "creamy", "tangy")
-                else "food",
-                val,
-            )
 
 
 def settings(db, owner, lock=False):
@@ -144,15 +105,15 @@ def recall(db, owner, text):
     return sorted(unique.values(), key=lambda x: -x["score"])[:3]
 
 
-def save(db, ids, fact):
+def save(db, ids, fact, *, inferred=False):
     scope, key, value = fact
     db.execute(
         """insert into twiggy.preference_facts(owner_id,conversation_id,turn_id,scope,attribute,value,features,model,expires_at)
         values(%s,%s,%s,%s,%s,%s,%s,%s,clock_timestamp()+interval '180 days')
         on conflict(owner_id,scope,attribute) do update set value=excluded.value,features=excluded.features,
         conversation_id=excluded.conversation_id,turn_id=excluded.turn_id,confirmed_at=excluded.confirmed_at,
-        expires_at=excluded.expires_at,model=excluded.model,revision=twiggy.preference_facts.revision+1""",
-        (*ids, scope, key, value, embed(value + " " + scope), MODEL),
+        expires_at=excluded.expires_at,model=excluded.model,revision=twiggy.preference_facts.revision+1 where not %s""",
+        (*ids, scope, key, value, embed(value + " " + scope), MODEL, inferred),
     )
 
 

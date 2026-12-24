@@ -1,10 +1,10 @@
 # Twiggy Genie | Project status
 
-**Updated 2026-12-23 · 27 of 40 core features verified · 1 in progress · 0 blocked**
+**Updated 2026-12-24 · 27 of 40 core features verified · 1 in progress · 0 blocked**
 
 **Next up — F07, web authentication.** Connect browser identity before replacing demo state. F08 and the OAuth portion of F24 follow browser authentication.
 
-**What works today.** The checker validates the local files. The [analysis notebook](DATASET_ANALYSIS.ipynb) reproduces catalogue findings and examines all 40 requests. The [FastAPI service](docs/COMMERCE.md) supports evaluator profiles, search, menus, carts, review, orders, tracking and cancellation with Supabase Postgres. The [FastMCP endpoint](docs/MCP_SERVER.md) serves all eight tools with evaluator tokens. React still uses a separate demo. The [LangGraph API and terminal](docs/GENIE.md) use the eight tools, stream activity, preserve conversations and support opt-in preferences and episodes. Auth0 grants are pending. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
+**What works today.** The checker validates the local files. The [analysis notebook](DATASET_ANALYSIS.ipynb) reproduces catalogue findings and examines all 40 requests. The [FastAPI service](docs/COMMERCE.md) supports evaluator profiles, search, menus, carts, review, orders, tracking and cancellation with Supabase Postgres. The [FastMCP endpoint](docs/MCP_SERVER.md) serves all eight tools with evaluator tokens. React still uses a separate demo. The [LangGraph API and terminal](docs/GENIE.md) use the eight tools, stream activity, preserve conversations and use an LLM for free-text intent and learn preferences and episodes in the background. New accounts start enabled. See [quality and timing](docs/GENIE_BENCHMARK.md). Auth0 grants are pending. The [public repository](https://github.com/balajiraparti/twiggy-genie) uses dev for ongoing work and main for the release baseline. Repository setup is part of F40. Its remaining release checks are still open.
 
 ## How to use this tracker
 
@@ -60,12 +60,12 @@ This file is the source of truth for implementation status. The [PRD](PRD.md) de
 
 | ID | Feature | State | Needs | Completion check and evidence |
 |---|---|---|---|---|
-| F25 | Conversation storage | Done | F09 | Restore owner history, deduplicate turns and delete chat without losing orders |
+| F25 | Conversation storage | Done | F09 | Restore owner-scoped add_messages history, deduplicate turns and delete chat without losing orders |
 | F26 | Genie MCP client | In progress | F08 F13 | Evaluator discovery and calls verified. Complete delegated token testing after F08 |
-| F27 | Search and clarification | Done | F25 F26 | Use Gemini and LangGraph to resolve constraints and ask one question when ambiguous |
+| F27 | Search and clarification | Done | F25 F26 | Validate typed intent proposals and use structured controls during provider outages |
 | F28 | Conversational cart edits | Done | F17 F27 | Test make it two, swaps and retained preferences across turns |
 | F29 | Consent controller | Done | F23 F28 | Test decline, edits, second approval, injected text and no autonomous placement |
-| F30 | Chat event stream | Done | F27 | Verify typed SSE, stop, fragmented frames and snapshot recovery |
+| F30 | Chat event stream | Done | F27 | Verify greeting before retrieval, typed SSE, stop, fragmented frames and snapshot recovery |
 | F31 | Activity storage and API | Done | F25 F30 | Check sanitized traces, cursor backfill and owner isolation |
 | F32 | Web shell and profile | Planned | F07 F09 | Sign in, complete onboarding and restore the correct account |
 | F33 | Streaming chat UI | Planned | F30 F32 | Show dish names only in suggestions, expand details on selection, clarify, stop and reconnect on mobile and desktop |
@@ -98,11 +98,11 @@ The [dataset audit](DATASET_ANALYSIS.md), [architecture](ARCHITECTURE.md), [API]
 
 ## Optional backlog
 
-The [Genie memory pattern](memory-pattern.md) describes the target and links to v1. F25–F31 cover working memory, history and consent. The two extensions below are outside the core count.
+The [Genie memory pattern](memory-pattern.md) describes the target and links to v2. F25–F31 cover working memory, history and consent. The two extensions below are outside the core count.
 
 | ID | Feature | Status | Dependencies | Acceptance check |
 |---|---|---|---|---|
-| M01 | Opt-in semantic preferences | Done | F03 F09 F25 F27 | Reproduce relevant recall, owner isolation, correction, erasure and vector outage fallback |
+| M01 | Automatic semantic preferences | Done | F03 F09 F25 F27 | Verify background extraction, repeated delivered orders, default-on recall, owner isolation, correction, erasure and fallback |
 | M02 | Episodic history | Done | F25 F29 F31 | Reconstruct dated outcomes, reject unsupported summaries and preserve independent receipts on chat deletion |
 
 After core checks pass, consider push tracking, opt-in repeat orders and Hinglish support. Voice, group orders and weather suggestions remain deferred. Optional items do not affect the core count.
@@ -123,3 +123,4 @@ After core checks pass, consider push tracking, opt-in repeat orders and Hinglis
 | 2026-12-23 | F05, F09–12, F14–16, F18–22 | [Commerce tests](backend/tests/test_commerce.py) · python -m pytest backend/tests -q passed 23 tests with disposable PostgreSQL. Verified the HTTP flow against Supabase, including a cancelled receipt after restarting Uvicorn. | F07 next. The React demo remains separate. No MCP or agent runtime. |
 | 2026-12-23 | F06, F13, F17, F23 | [FastMCP](backend/mcp_server.py) · python -m pytest backend/tests -q passed 30 tests with local PostgreSQL including [seven MCP tests](backend/tests/test_mcp.py). python -m backend.mcp_smoke verified all eight tools over HTTP against Supabase with two evaluator owners. | F07 next. F24 remains open for OAuth. No Genie agent built. |
 | 2026-12-23 | F25–F31, M01–M02 | [Agent tests](backend/tests/test_genie.py) · python -m pytest backend/tests -q passed 40 tests on isolated Postgres. Each configured model route returned suggestions through LangGraph in a separate live probe. python -m backend.genie.smoke verified the HTTP flow, eight tools, approval, tracking, cancellation, ranking, episodes and erasure on Supabase. | F07 next. F26 awaits Auth0 grants. Model availability varies. [Runtime limits and setup](docs/GENIE.md). |
+| 2026-12-24 | F25–F31, M01–M02 | [LangGraph v2](docs/GENIE.md) · python -m pytest backend/tests -q passed 44 tests on disposable Postgres. [Live 14-turn benchmark](docs/GENIE_BENCHMARK.md) matched 14 expected outcomes versus 6 previously. Median latency rose 20 ms. Verified all eight tools and memory cleanup with python -m backend.genie.smoke against Supabase. | F07 next. F26 still needs delegated OAuth. F38 remains open for the full evaluation. React still uses its demo state. |

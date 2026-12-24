@@ -1,31 +1,23 @@
 """State graph with a deterministic, separate authority for each commerce mutation."""
 
-import re
+import asyncio
 from datetime import UTC, datetime
-from typing import TypedDict
+from time import perf_counter
+from typing import Annotated, TypedDict
 
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
 from langgraph.runtime import Runtime
 from starlette.concurrency import run_in_threadpool
 
-from . import memory
-from .discovery import constraints, discover, reply
+from . import providers
+from .discovery import constraints, discover, filters, reply
+from .providers import CommandAction
 from .tools import ToolFailure
 
 YES = {"yes", "confirm", "yes please", "yes, confirm", "confirm order"}
 NO = {"no", "decline", "no thanks", "no, thanks", "don't confirm"}
-NUM = {
-    "one": 1,
-    "two": 2,
-    "three": 3,
-    "four": 4,
-    "five": 5,
-    "six": 6,
-    "seven": 7,
-    "eight": 8,
-    "nine": 9,
-    "ten": 10,
-}
 
 
 class Run:
@@ -35,12 +27,9 @@ class Run:
         self.work = turn.state
         raw = (turn.body.message or "").strip().lower()
         self.text = raw.rstrip(".! ")
-        if self.text not in YES | NO and not self.text.rstrip("? ") in YES | NO:
-            self.text = re.sub(
-                r"^(?:(?:can|could|would) you |i(?:'d like| want) to )?(?:please )?(?=add |remove |swap |make it |preview|review|check ?out|cancel|track|show |place )",
-                "",
-                self.text.rstrip("? "),
-            )
+        self.plan = None
+        self.facts = []
+        self.episodes = []
         self.pending = self.work.pop("pending", None)
         self.action = turn.body.action
 
@@ -56,9 +45,11 @@ class Run:
 
     async def history(self, track=False, cancel=False):
         rows = await run_in_threadpool(self.turn.orders, track or cancel)
-        explicit = re.search(r"\b[0-9a-f]{8}-[0-9a-f-]{27}\b", self.text)
+        explicit = self.plan.order_id
         if explicit:
-            oid = explicit[0]
+            if not self.action and explicit.lower() not in self.text:
+                return reply("Which order ID should I use?")
+            oid = explicit
         elif not rows:
             return reply(
                 "I couldn't find an active order."
@@ -86,112 +77,113 @@ class Run:
         )
 
     async def memory(self):
-        text = self.text
-        if re.match(r"^(please )?remember\b", text):
+        if self.plan.intent == "learn":
             if not self.turn.settings["enabled"]:
                 return reply(
-                    "Please turn on personalization in memory settings first.", "memory"
+                    "Personalization is off. I can use this in this conversation.",
+                    "memory",
                 )
-            fact = memory.preference(text)
-            if not fact:
-                return reply(
-                    "Which cuisine, spice level or favourite food should I save? Use your profile for allergies."
-                )
-            self.turn.fact = fact
             return reply(
-                f"Saved your {fact[1]} preference for {fact[0]} meals: {fact[2]}.",
+                "Thanks for sharing. I'll check your preferences in the background.",
                 "memory",
             )
-        if "remember" in text:
-            rows = await run_in_threadpool(self.turn.recall, "")
-            return reply(
-                "Your saved preferences are listed here."
+        if self.plan.intent == "preferences":
+            rows, pending = await run_in_threadpool(self.turn.preferences)
+            lead = (
+                "A preference update is still in progress."
+                if pending
+                else "Here are your saved preferences."
                 if rows
-                else "No saved preferences are available.",
-                "memory",
-                preferences=[r["value"] for r in rows],
+                else "No saved preferences are available."
             )
-        episodes = await run_in_threadpool(self.turn.episodes)
+            return reply(
+                lead, "memory", pending=pending, preferences=[r["value"] for r in rows]
+            )
         return reply(
             "Here are your most recent meal decisions."
-            if episodes
+            if self.episodes
             else "No saved episodes are available.",
             "history",
-            episodes=episodes,
+            episodes=self.episodes,
         )
 
-    async def edit(self):
-        text = self.text
-        if re.search(
-            r"\b(no|not|don't|never|maybe|instead of|without|unless|if|except|or|and|under|below|within|avoid|allergic|but|ignore|then)\b|₹",
-            text,
-        ):
-            return reply("Please specify one cart change. I haven't changed the cart.")
-        cart = await self.tools.call("view_cart")
-        lines = cart["lines"]
-        ids = [s.upper() for s in re.findall(r"\bd\d{4}\b", text)]
-        candidates = self.work.get("candidates", [])
-        matches = [d["dish_id"] for d in candidates if d["name"].lower() in text]
-        index = next(
-            (
-                i
-                for i, s in enumerate(("first", "second", "third"))
-                if re.search(r"\b" + s + r"\b", text)
-            ),
-            None,
+    async def past_carts(self):
+        carts = await run_in_threadpool(self.turn.past_carts)
+        return reply(
+            "Here are your recent cart snapshots."
+            if carts
+            else "There are no previous carts here.",
+            "history",
+            carts=carts,
         )
-        if index is not None:
-            if ids or index >= len(candidates):
-                return reply("Which single dish ID did you mean?")
-            ids = [candidates[index]["dish_id"]]
-        qty = re.search(
-            r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b", text
-        )
-        amount = (int(qty[0]) if qty[0].isdigit() else NUM[qty[0]]) if qty else 1
-        if not 1 <= amount <= 99 or re.search(r"[-.]\d|\d+\.\d", text):
-            return reply("How many whole portions, from 1 to 99?")
-        args = {"expected_version": cart["version"]}
-        if text in ("clear cart", "clear my cart", "empty my cart"):
-            args["operation"] = "clear"
-        elif text.startswith(("swap", "replace")):
-            if len(ids) != 2:
-                return reply("Which two dish IDs should I swap?")
-            args.update(operation="swap", dish_id=ids[0], replacement_dish_id=ids[1])
-        else:
-            removing = text.startswith(("remove", "delete"))
-            setting = text.startswith(("make it", "set ", "change quantity"))
-            if setting and not qty:
-                return reply("How many portions would you like?")
-            if setting or removing:
-                if not ids:
-                    ids = [l["dish_id"] for l in lines if l["name"].lower() in text]
-                if (
-                    not ids
-                    and len(lines) == 1
-                    and (setting or text in ("remove", "remove it", "remove that"))
-                ):
-                    ids = [lines[0]["dish_id"]]
-            elif not ids:
-                ids = matches
-                if (
-                    not ids
-                    and re.fullmatch(r"add (it|that|one|one portion|this)", text)
-                    and self.work.get("selected")
-                ):
-                    ids = [self.work["selected"]]
-            if len(ids) != 1:
-                return reply(
-                    "Which single dish do you mean? Choose a listing or give its dish ID."
+
+    def resolve(self, items):
+        p = self.plan
+        if p.position:
+            options = self.work.get("candidates", [])
+            if p.position > len(options):
+                return None
+            return options[p.position - 1]["dish_id"]
+        if p.dish_id:
+            if (
+                self.action
+                or p.dish_id.lower() in self.text
+                or (
+                    p.operation in ("set", "remove")
+                    and len(items) == 1
+                    and items[0]["dish_id"] == p.dish_id.upper()
                 )
-            args.update(
-                operation="remove" if removing else "set" if setting else "add",
-                dish_id=ids[0],
-            )
-            if not removing:
-                args["quantity"] = amount
-        if args["operation"] not in ("remove", "clear"):
-            args["constraints"] = constraints(self.work.get("filters", {}))
+            ):
+                return p.dish_id.upper()
+            return None
+        if p.query:
+            matches = [
+                i["dish_id"]
+                for i in items
+                if p.query.casefold() == i["name"].casefold()
+            ]
+            if len(matches) == 1:
+                return matches[0]
+            return None
+        if p.operation in ("set", "remove"):
+            return items[0]["dish_id"] if len(items) == 1 else None
+        return self.work.get("selected")
+
+    async def edit(self):
+        p = self.plan
+        op = p.operation
+        if not op or (op == "set" and p.quantity is None):
+            return reply("What single change would you like to make?")
+        cart = await self.tools.call("view_cart")
+        args = {"expected_version": cart["version"], "operation": op}
+        if op != "clear":
+            items = cart["lines"] if op != "add" else self.work.get("candidates", [])
+            dish = self.resolve(items)
+            if not dish or (op != "add" and dish not in {i["dish_id"] for i in items}):
+                return reply("Which single dish do you mean? Please give its dish ID.")
+            args["dish_id"] = dish
+            if op == "swap":
+                if not p.replacement_dish_id or (
+                    not self.action and p.replacement_dish_id.lower() not in self.text
+                ):
+                    return reply("Which dish ID should replace it?")
+                args["replacement_dish_id"] = p.replacement_dish_id.upper()
+            if op in ("add", "set"):
+                args["quantity"] = p.quantity or 1
+            if op != "remove":
+                args["constraints"] = constraints(
+                    filters(self.work.get("filters", {}), p)
+                )
         return await self.change(args)
+
+    async def clarify(self):
+        return reply(self.plan.question or "Which dish or change did you have in mind?")
+
+    async def unavailable(self):
+        return reply(
+            "I can't interpret messages right now. You can still use cart and order controls.",
+            "unavailable",
+        )
 
     async def change(self, args):
         try:
@@ -268,6 +260,8 @@ class Run:
         if not p:
             return reply("There is no current decision. Please request a new review.")
         kind = p["kind"]
+        if not a and self.text == "confirm order" and kind != "review":
+            return reply("Please review the order first.")
         if a:
             allowed = {
                 "review": ("confirm", "decline"),
@@ -291,7 +285,10 @@ class Run:
             self.turn.episode = ("Declined the " + kind + " request.", None)
             return reply("Declined. No action was taken.", "declined")
         if kind == "selection":
-            self.text = "add " + p["dish_id"].lower()
+            self.plan = providers.Plan(
+                intent="edit", operation="add", dish_id=p["dish_id"]
+            )
+            self.text = p["dish_id"].lower()
             return await self.edit()
         if kind in ("replacement", "budget"):
             return await self.change(p["args"])
@@ -315,6 +312,7 @@ class Run:
             outcome["order_id"],
         )
         start = self.work["episode_start"]
+        self.turn.shared = self.work.get("shared", False)
         self.work.clear()
         self.work["episode_start"] = start
         return reply(
@@ -322,14 +320,12 @@ class Run:
         )
 
     async def info(self):
-        if self.text == "new search":
+        if self.plan.intent == "reset":
             self.work.clear()
             return reply("What would you like to eat?")
-        hit = [
-            d
-            for d in self.work.get("candidates", [])
-            if d["dish_id"].lower() == self.text
-        ]
+        items = self.work.get("candidates", [])
+        key = self.resolve(items)
+        hit = [d for d in items if d["dish_id"] == key]
         if not hit:
             return reply("Please select a dish ID from the current options.")
         self.work["selected"] = hit[0]["dish_id"]
@@ -338,61 +334,123 @@ class Run:
 
 
 class State(TypedDict, total=False):
+    messages: Annotated[list[AnyMessage], add_messages]
     route: str
     answer: dict
 
 
-def route(state: State, runtime: Runtime[Run]):
+async def hydrate(state: State, runtime: Runtime[Run]):
     r = runtime.context
-    t = r.text
-    if r.action or t in YES | NO:
-        node = "decide"
-    elif t == "new search" or re.fullmatch(r"d\d{4}", t):
-        node = "info"
-    elif t in (
-        "first",
-        "second",
-        "third",
-        "the first one",
-        "the second one",
-        "the third one",
-    ):
-        index = ["first", "second", "third"].index(
-            t.replace("the ", "").replace(" one", "")
+    t = r.turn
+    current = HumanMessage(
+        content=providers.safe_message(t.body.message)
+        if t.body.message
+        else r.action.type,
+        id=f"user-{t.seq}",
+    )
+    if r.action or r.text in YES | NO:
+        return {"messages": [current]}
+    start = perf_counter()
+    timings = {}
+
+    async def measure(fn, *args):
+        before = perf_counter()
+        result = await run_in_threadpool(fn, *args)
+        timings[fn.__name__] = round(1000 * (perf_counter() - before))
+        return result
+
+    history, r.facts, r.episodes = await asyncio.gather(
+        measure(t.history), measure(t.recall, r.text), measure(t.episodes)
+    )
+    if t.settings["enabled"] and not await run_in_threadpool(t.still_enabled):
+        r.facts, r.episodes = [], []
+    messages = []
+    for row in reversed(history):
+        messages.extend(
+            [
+                HumanMessage(
+                    content=providers.safe_message(row["input"])[:400],
+                    id=f"user-{row['seq']}",
+                ),
+                AIMessage(
+                    content=providers.safe_message(row["answer"])[:300],
+                    id=f"assistant-{row['seq']}",
+                ),
+            ]
         )
-        candidates = r.work.get("candidates", [])
-        if index < len(candidates):
-            r.text = candidates[index]["dish_id"].lower()
-        node = "info"
-    elif "remember" in t or "episodes" in t or "past decisions" in t:
-        node = "memory"
-    elif re.fullmatch(
-        r"(review|preview|check out|checkout|place)( my| the)?( cart| order)?", t
-    ):
-        node = "preview"
-    elif re.fullmatch(r"(cancel|cancel my|cancel the)( order)?( [0-9a-f-]{36})?", t):
-        node = "cancel"
-    elif t.startswith("track") or "order status" in t:
-        node = "track"
-    elif "last order" in t or "order history" in t or "order last time" in t:
-        node = "history"
-    elif re.match(
-        r"^(add|remove|delete|clear|empty|swap|replace|set|make it|change quantity)\b",
-        t,
-    ):
-        node = "edit"
-    elif "cart" in t:
-        node = "cart"
+    t.event(
+        "retrieval",
+        stages_ms=timings,
+        duration_ms=round(1000 * (perf_counter() - start)),
+        turns=len(history),
+        facts=len(r.facts),
+        episodes=len(r.episodes),
+    )
+    return {"messages": [*messages, current]}
+
+
+async def route(state: State, runtime: Runtime[Run]):
+    r = runtime.context
+    t = r.turn
+    if isinstance(r.action, CommandAction):
+        r.plan = providers.Plan(
+            intent=r.action.type,
+            **r.action.model_dump(exclude={"type"}, exclude_none=True),
+        )
+    elif r.action or r.text in YES | NO:
+        t.event("decision", outcome="decide")
+        return {"route": "decide"}
     else:
-        node = "discover"
-    r.turn.event("decision", outcome=node)
+        prompt = state["messages"][-1].content
+        if prompt == "[private details omitted]" or len(prompt) > 800:
+            r.plan = providers.Plan(
+                intent="clarify",
+                question="Please send a short food request without private details.",
+            )
+        else:
+            context = {
+                "history": [[m.type, m.content] for m in state["messages"][:-1]],
+                "filters": r.work.get("filters", {}),
+                "options": [
+                    (d["dish_id"], d["name"]) for d in r.work.get("candidates", [])
+                ],
+                "cart": r.work.get("cart", []),
+                "selection": r.work.get("selected"),
+                "preferences": [[f["scope"], f["value"]] for f in r.facts],
+                "episodes": r.episodes,
+            }
+            events = []
+            r.plan = await providers.interpret(prompt, context, events)
+            for e in events:
+                t.event(e.pop("type"), **e)
+    node = r.plan.intent if r.plan else "unavailable"
+    if r.plan:
+        if not r.plan.personal:
+            r.work["shared"] = True
+        t.extract = (
+            node not in ("preferences", "episodes", "history", "cart_history")
+            and (node == "learn" or r.plan.preference_signal)
+            and r.plan.personal
+        )
+    t.event("decision", outcome=node)
     return {"route": node}
 
 
 def handler(fn):
     async def invoke(state: State, runtime: Runtime[Run]):
         try:
-            return {"answer": await fn(runtime.context)}
+            r = runtime.context
+            answer = await fn(r)
+            if "cart" in answer:
+                r.work["cart"] = [
+                    (d["dish_id"], d["quantity"]) for d in answer["cart"]["lines"]
+                ]
+            return {
+                "answer": answer,
+                "messages": [
+                    AIMessage(content=answer["text"], id=f"assistant-{r.turn.seq}")
+                ],
+            }
         finally:
             await runtime.context.tools.stack.aclose()
 
@@ -402,14 +460,24 @@ def handler(fn):
 def build():
     builder = StateGraph(State, context_schema=Run)
     builder.add_node("classify", route)
-    builder.add_edge(START, "classify")
+    builder.add_node("hydrate", hydrate)
+    builder.add_edge(START, "hydrate")
+    builder.add_edge("hydrate", "classify")
     actions = {
-        "discover": discover,
+        "search": discover,
+        "menu": discover,
+        "more": discover,
+        "clarify": Run.clarify,
+        "unavailable": Run.unavailable,
+        "cart_history": Run.past_carts,
         "decide": Run.decide,
         "preview": Run.preview,
         "edit": Run.edit,
-        "memory": Run.memory,
-        "info": Run.info,
+        "preferences": Run.memory,
+        "learn": Run.memory,
+        "episodes": Run.memory,
+        "select": Run.info,
+        "reset": Run.info,
         "cart": Run.cart,
         "history": Run.history,
         "track": lambda r: r.history(True),

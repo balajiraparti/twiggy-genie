@@ -58,6 +58,10 @@ def initialize(conn):
         ).fetchone()
     ):
         conn.execute((HERE / "genie/vector.sql").read_text(encoding="utf8"))
+    if not conn.execute("select to_regclass('twiggy.memory_jobs') as t").fetchone()[
+        "t"
+    ]:
+        conn.execute((HERE / "genie/jobs.sql").read_text(encoding="utf8"))
 
 
 def seed(conn, folder=DEFAULT):

@@ -135,9 +135,9 @@ See the [MCP guide](docs/MCP_SERVER.md) for a read-only example, permissions, fa
 
 ## Try Genie in a terminal
 
-Follow the FastAPI setup above. For an existing database, reinstall requirements and rerun `python -m backend.db init` using the backend environment. Set `ENABLE_GENIE=true` and `ENABLE_EVAL_TOKENS=true` locally before starting Uvicorn. Keep this demo on loopback. Configure GROQ_API_KEY, GOOGLE_API_KEY and OPENROUTER_API_KEY in the ignored root .env for model fallback. Set `GENIE_PROVIDERS=` to keep requests offline. Model calls may use quota. Only enter synthetic food requests.
+Follow the FastAPI setup above. For an existing database, reinstall requirements and rerun `python -m backend.db init` using the backend environment. Set `ENABLE_GENIE=true` and `ENABLE_EVAL_TOKENS=true` locally before starting Uvicorn. Keep this demo on loopback. Configure GROQ_API_KEY, GOOGLE_API_KEY and OPENROUTER_API_KEY in the ignored root .env for model fallback. Set `GENIE_PROVIDERS=` to disable models and use structured controls only. Model calls may use quota. Only enter synthetic food requests.
 
-In a second PowerShell window, run `backend/.venv/Scripts/python.exe -m backend.genie`. Each launch creates a fresh evaluator. Try `/on`, `remember I like spicy rice for dinner`, `/new`, `find spicy rice for dinner under 300`, `first`, `yes`, then `preview`. A further yes places a simulated order. Use `/memory`, `/history` and `/quit`. See [Genie endpoints, fallback and tests](docs/GENIE.md).
+In a second PowerShell window, run `backend/.venv/Scripts/python.exe -m backend.genie`. Each launch creates a fresh evaluator with automatic learning enabled. Use `/off` to pause and `/on` to resume. Try `remember I like spicy rice for dinner`, `/new`, `find spicy rice for dinner under 300`, `first`, `yes`, then `preview`. A further yes places a simulated order. Use `/memory`, `/history` and `/quit`. See [Genie endpoints, fallback and tests](docs/GENIE.md).
 
 ## Feature status
 
@@ -150,7 +150,7 @@ In a second PowerShell window, run `backend/.venv/Scripts/python.exe -m backend.
 | Postgres schema and seed | Verified locally and imported into Supabase |
 | Evaluator profiles, search, carts and simulated orders | FastAPI with Postgres. Verified locally and smoke-tested against Supabase |
 | FastMCP | Eight Streamable HTTP tools with evaluator bearer authentication |
-| Genie API and terminal | LangGraph, all eight tools, SSE, working memory, opt-in preferences and episodes |
+| Genie API and terminal | LangGraph, all eight tools, SSE, working memory, automatic preferences and episodes |
 | Auth0 and live React integration | Planned |
 | Activity API, evaluation runner and deployment | Planned |
 
@@ -179,6 +179,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-23 | Codex implemented and tested the bearer-authenticated commerce routes. | 23 tests passed on isolated Postgres. One Supabase simulation was placed, cancelled and retrieved after restarting the API. |
 | 2026-12-23 | Codex added the eight FastMCP tools and official SDK smoke client. | 30 backend tests passed with isolated Postgres. Verified two-user discovery, filtering, checkout, tracking and cancellation against Supabase. |
 | 2026-12-23 | Codex built Genie with LangGraph, model fallback, MCP, history and memory controls. | 40 backend tests passed on disposable Postgres. Verified three provider routes separately and the simulated HTTP journey against Supabase. |
+| 2026-12-24 | Codex refactored Genie intent, working messages, background learning and timing. | 44 backend tests passed. [Synthetic benchmark](docs/GENIE_BENCHMARK.md) and Supabase ordering flow checked. |
 
 ## Development workflow
 

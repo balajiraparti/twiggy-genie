@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+from time import perf_counter
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -16,6 +17,7 @@ from ..common import User, failure, pool
 from ..models import ID, Command
 from . import memory
 from .graph import GRAPH, Run
+from .providers import CommandAction
 from .store import Turn, owned
 from .tools import Commerce, ToolFailure
 
@@ -49,7 +51,7 @@ class Chat(BaseModel, extra="forbid", str_strip_whitespace=True):
     conversation_id: UUID
     turn_id: ID
     message: str | None = Field(None, min_length=1, max_length=4000)
-    action: Action | None = None
+    action: Action | CommandAction | None = None
 
     @model_validator(mode="after")
     def check(self):
@@ -218,7 +220,10 @@ async def execute(run):
             if turn.operation
             else "I couldn't finish this request. Please try again.",
         }
-    return await run_in_threadpool(turn.finish, reply, status)
+    output = await run_in_threadpool(turn.finish, reply, status)
+    if turn.queued:
+        run.tools.app.state.memory_wake.set()
+    return output
 
 
 tasks = set()
@@ -237,6 +242,12 @@ async def chat(
     turn = Turn(pool(request), cred.credentials, body)
     old = await run_in_threadpool(turn.claim)
     if not old:
+        if body.message:
+            turn.event(
+                "greeting",
+                text="Happy to help! Let me check that for you.",
+                duration_ms=round(1000 * (perf_counter() - turn.clock)),
+            )
         task = asyncio.create_task(
             execute(Run(turn, Commerce(request.app, cred.credentials, turn)))
         )

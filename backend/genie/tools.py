@@ -1,7 +1,7 @@
 """Use the official MCP client in-process. Bearer never leaves this ASGI application."""
 
 from contextlib import AsyncExitStack
-from time import monotonic
+from time import perf_counter
 from uuid import uuid4
 
 import httpx
@@ -59,7 +59,7 @@ class Commerce:
             self.writes += 1
             key = args["request_id"] = "genie_" + uuid4().hex
         await run_in_threadpool(self.turn.before_tool, key)
-        start = monotonic()
+        start = perf_counter()
         self.turn.event("tool_started", tool=name)
         result = await self.session.call_tool(name, arguments=args)
         data = result.structuredContent or {"code": "TOOL_ERROR"}
@@ -67,7 +67,7 @@ class Commerce:
             "tool_finished",
             tool=name,
             outcome=data.get("code", "ok"),
-            duration_ms=int(1000 * (monotonic() - start)),
+            duration_ms=int(1000 * (perf_counter() - start)),
         )
         if result.isError or not result.structuredContent:
             raise ToolFailure(data)

@@ -62,13 +62,21 @@ def main():
                     )
                 )
                 continue
-            body = {"conversation_id": cid, "turn_id": uuid4().hex, "message": text}
+            body = {"conversation_id": cid, "turn_id": uuid4().hex}
+            if text in ("/cart", "/preview", "/track", "/cancel", "/history-orders"):
+                body["action"] = {
+                    "type": "history" if text == "/history-orders" else text[1:]
+                }
+            else:
+                body["message"] = text
             with http.stream(
                 "POST", "chat", json=body, headers={"Accept": "text/event-stream"}
             ) as response:
                 response.raise_for_status()
                 for event in events(response.iter_lines()):
                     if "type" in event:
+                        if event["type"] == "greeting":
+                            print("Genie >", event["text"], flush=True)
                         if event["type"] in ("model", "tool_finished"):
                             print(
                                 event.get("provider", event.get("tool")),
@@ -83,6 +91,7 @@ def main():
                         "preview",
                         "receipt",
                         "episodes",
+                        "carts",
                         "orders",
                         "preferences",
                         "operation_ref",

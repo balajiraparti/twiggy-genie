@@ -1,5 +1,7 @@
 # Twiggy Genie | PostgreSQL database design
 
+The [learning migration](../backend/genie/jobs.sql) adds a private work queue keyed by owner, conversation, turn and job type, a due-time index, and an episode generation for personal orders. New account creation enables memory explicitly. Existing accounts retain their settings.
+
 The [Genie migration](../backend/genie/schema.sql) adds owner-scoped conversations, turns, settings, preference facts and episodes. [pgvector](../backend/genie/vector.sql) stores a generated 24-dimensional vector alongside each fact. See [Genie runtime](GENIE.md) for actual retention and deletion rules.
 
 **Implementation note.** The initial [private schema](../backend/schema.sql) uses psycopg and a transactional version check. The normalized tables below describe a target model. In v1, the account row holds the profile, token digest, current cart, constraints, offer and review binding. JSONB stores line quantities by dish ID and immutable receipt snapshots. A per-account row lock serializes commands. The unique order cart ID and the owner/request primary key in operations prevent duplicates. There are no browser grants or direct Data API calls.

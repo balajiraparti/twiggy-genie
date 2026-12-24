@@ -1,6 +1,6 @@
 # Twiggy Genie memory pattern
 
-**Implementation update · 23 December 2026.** [Genie v1](docs/GENIE.md) implements conversation state, opt-in semantic preferences and dated episodes with evaluator identities. See the [schema](backend/genie/schema.sql), [vector migration](backend/genie/vector.sql) and [tests](backend/tests/test_genie.py). The original target below includes future work. V1 keeps six compact turn outcomes, embeds a small food vocabulary synchronously on the fact row, and summarizes verified outcomes with templates. It has no background jobs, general language embeddings or automatic inference of preferences. The React preview remains separate.
+**Current implementation · 24 December 2026.** [Genie v2](docs/GENIE.md) enables continuous learning for new diners. No preference confirmations are requested. The planner can flag a preference within a question. Background LLM calls extract allowed tastes, summarize verified episodes and learn from repeated fulfilled meals. [Working state](backend/genie/graph.py) uses LangGraph add_messages. [Vector storage](backend/genie/vector.sql) uses a 24-dimensional food vocabulary. The earlier proposal below is historical. Its opt-in defaults, individual approval steps and proposed database layout are superseded by the [runtime guide](docs/GENIE.md).
 
 ## What should Genie remember?
 
