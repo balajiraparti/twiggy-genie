@@ -163,7 +163,8 @@ def offer(user, request, kind, fingerprint, amount, replace):
 def edit(user, body, request):
     check_version(user, body)
     row = user.row
-    lines = dict(row["lines"])
+    before = row["lines"]
+    lines = dict(before)
     op = body.operation
     key = body.dish_id
     replace = False
@@ -230,7 +231,21 @@ def edit(user, body, request):
         version=version+1, review=null,offer=null where id=%s""",
         (Jsonb(lines), Jsonb(row["restrictions"]), row["approved_budget"], user.id),
     )
+    record(user, op, before, lines)
     return cart
+
+
+def record(user, operation, before, after):
+    """Keep what each token's cart held, including dishes that later left it."""
+    for key in sorted(set(before) | set(after)):
+        old, new = before.get(key, 0), after.get(key, 0)
+        if old != new:
+            user.db.execute(
+                """insert into twiggy.cart_history(owner_id,cart_id,dish_id,dish_name,unit_price,
+                operation,quantity_before,quantity_after)
+                select %s,%s,id,name,price,%s,%s,%s from twiggy.dishes where id=%s""",
+                (user.id, user.row["cart_id"], operation, old, new, key),
+            )
 
 
 @router.post("/api/cart/items", response_model=out.Edited)

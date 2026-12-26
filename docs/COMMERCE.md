@@ -40,7 +40,7 @@ Send JSON and include expected_version for edits. The version advances after eac
 {"operation":"add","dish_id":"D0452","constraints":{"max_total":300,"max_eta_minutes":45,"exclude_allergens":["peanut"],"min_spice":4}}
 ```
 
-Constraints can also specify diet and max_spice. They tighten across edits and reset on empty cart or placement. An explicit cap applies to the entire cart. Remove or clear can resolve blockers. A rejected edit leaves lines intact.
+Constraints can also specify diet and max_spice. They tighten across edits and reset on empty cart or placement. An explicit cap applies to the entire cart. Remove or clear can resolve blockers. A rejected edit leaves lines intact. Every committed edit is also recorded in `twiggy.cart_history`, so dishes that later leave the cart stay in the database. No endpoint reads it yet.
 
 - For REPLACE_REQUIRED, display the proposed change. After approval submit replace_restaurant with the proposed dish_id, quantity, offer_id and a new request_id. A cross-restaurant swap must start with add instead.
 - For BUDGET_EXCEEDED, display the amount. Only after separate approval repeat the proposed edit with offer_id and a fresh request_id. This covers the specific cart and leaves the saved budget unchanged. Changing restaurants and exceeding budget requires both steps. Offers expire after five minutes.

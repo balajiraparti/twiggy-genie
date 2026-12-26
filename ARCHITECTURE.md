@@ -98,6 +98,7 @@ Follow the [OAuth contract](docs/MCP_OAUTH.md). Use an opaque browser session an
 | restaurants | Original text ID, name, city, cuisine, description, coordinates, rating, open_hours, is_open, price_band |
 | dishes | Original text ID, restaurant FK, name, veg_type, jain_friendly, spice_level 0–5, allergens, integer price, prep_minutes, rating |
 | carts, cart_items | UUID, owner FK, restaurant FK, active state, revision, effective constraints, approved budget exception. One active cart per user. Unique cart and dish pair, quantity 1–99 |
+| cart_history (implemented) | Owner FK, cart ID, dish ID, name and unit price at the time, operation, quantity before and after, time. Only added to, in the same transaction as the cart edit. The implemented current cart is `accounts.lines` |
 | confirmations | Digest, user, cart and profile revisions, normalized snapshot, total, stage, issued_at, expires_at, state, resolved_at, parent_id. One active review per cart |
 | orders, order_items | Owner, restaurant, unique original review reference, address and ETA snapshot, total, placed_at, cancelled_at, immutable dish ID, name, unit price, quantity and dietary facts |
 | conversations, turns | Owner, conversation, unique turn ID, turn sequence, selected dish, pending question, review reference, consent phase, sanitized transcript and tool outcomes |

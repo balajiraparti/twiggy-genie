@@ -127,6 +127,8 @@
 <mxCell id="edge5" edge="1" source="data" target="reviews" parent="1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#095743;strokeWidth=2;endArrow=block;"><mxGeometry relative="1" as="geometry"/></mxCell>
 <mxCell id="edge6" edge="1" source="reviews" target="receipt" parent="1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#095743;strokeWidth=2;endArrow=block;"><mxGeometry relative="1" as="geometry"/></mxCell>
 <mxCell id="edge7" edge="1" source="receipt" target="clock" parent="1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#095743;strokeWidth=2;endArrow=block;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="history" value="Cart history&#xa;Each committed edit&#xa;Quantity before and after" style="rounded=1;whiteSpace=wrap;html=0;strokeColor=none;fontFamily=Helvetica;fillColor=#E1F3E6;fontColor=#152C25;fontSize=17;" vertex="1" parent="1"><mxGeometry x="40" y="550" width="290" height="120" as="geometry"/></mxCell>
+<mxCell id="edge-history" style="endArrow=block;html=0;" edge="1" parent="1" source="account" target="history"><mxGeometry relative="1" as="geometry"/></mxCell>
 </root></mxGraphModel></diagram>
 <diagram id="agent" name="Genie / Implemented v2"><mxGraphModel grid="1" page="1" pageWidth="1200" pageHeight="850"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
 <mxCell id="cli" value="Evaluator terminal&#xa;Bearer + conversation + turn" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#E1F3E8;fontColor=#07462F;strokeColor=#19714B"><mxGeometry x="40" y="55" width="310" height="125" as="geometry"/></mxCell>

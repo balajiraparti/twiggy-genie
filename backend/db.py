@@ -62,6 +62,10 @@ def initialize(conn):
         "t"
     ]:
         conn.execute((HERE / "genie/jobs.sql").read_text(encoding="utf8"))
+    if not conn.execute("select to_regclass('twiggy.cart_history') as t").fetchone()[
+        "t"
+    ]:
+        conn.execute((HERE / "cart_history_schema.sql").read_text(encoding="utf8"))
 
 
 def seed(conn, folder=DEFAULT):

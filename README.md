@@ -180,6 +180,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-23 | Codex added the eight FastMCP tools and official SDK smoke client. | 30 backend tests passed with isolated Postgres. Verified two-user discovery, filtering, checkout, tracking and cancellation against Supabase. |
 | 2026-12-23 | Codex built Genie with LangGraph, model fallback, MCP, history and memory controls. | 40 backend tests passed on disposable Postgres. Verified three provider routes separately and the simulated HTTP journey against Supabase. |
 | 2026-12-24 | Codex refactored Genie intent, working messages, background learning and timing. | 44 backend tests passed. [Synthetic benchmark](docs/GENIE_BENCHMARK.md) and Supabase ordering flow checked. |
+| 2026-12-26 | Claude added a stored history of each token's cart edits. | 44 cart, MCP, agent and storage tests passed on a temporary database. Checked add, remove, restart and MCP read-back on the configured Supabase database. |
 
 ## Development workflow
 
