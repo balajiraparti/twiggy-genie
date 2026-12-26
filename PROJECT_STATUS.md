@@ -1,6 +1,6 @@
 # Twiggy Genie | Project status
 
-**Updated 2026-12-26 · 28 of 41 core features verified · 1 in progress · 0 blocked**
+**Updated 2026-12-26 · 29 of 42 core features verified · 1 in progress · 0 blocked**
 
 **Next up — F07, web authentication.** Connect browser identity before replacing demo state. F08 and the OAuth portion of F24 follow browser authentication.
 
@@ -44,6 +44,7 @@ This file is the source of truth for implementation status. The [PRD](PRD.md) de
 | F16 | Budget and replacement offers | Done | F15 | Require separate approval for exceptions and restaurant changes |
 | F17 | MCP cart tools | Done | F06 F16 | Verify add_to_cart and view_cart with retries and rejected writes |
 | F46 | Cart history per token | Done | F14 F15 | Every committed edit records each dish's quantity before and after, so removed, swapped and cleared dishes are kept. Rejected and replayed requests add nothing. [Schema](backend/cart_history_schema.sql) · [test](backend/tests/test_cart_history.py). No screen or endpoint reads it yet |
+| F47 | Restaurant open hours | Done | F12 F14 F19 | Search returns only restaurants that are switched on and inside open_hours in India time, including overnight schedules. Closed menus read as closed, and adds, previews and orders fail with CLOSED. RESTAURANT_CLOCK fixes the time for tests and demos. [Code](backend/hours.py) · [tests](backend/tests/test_opening_hours.py) |
 
 ### Checkout and orders · T5–T6
 
@@ -126,3 +127,4 @@ After core checks pass, consider push tracking, opt-in repeat orders and Hinglis
 | 2026-12-23 | F25–F31, M01–M02 | [Agent tests](backend/tests/test_genie.py) · python -m pytest backend/tests -q passed 40 tests on isolated Postgres. Each configured model route returned suggestions through LangGraph in a separate live probe. python -m backend.genie.smoke verified the HTTP flow, eight tools, approval, tracking, cancellation, ranking, episodes and erasure on Supabase. | F07 next. F26 awaits Auth0 grants. Model availability varies. [Runtime limits and setup](docs/GENIE.md). |
 | 2026-12-24 | F25–F31, M01–M02 | [LangGraph v2](docs/GENIE.md) · python -m pytest backend/tests -q passed 44 tests on disposable Postgres. [Live 14-turn benchmark](docs/GENIE_BENCHMARK.md) matched 14 expected outcomes versus 6 previously. Median latency rose 20 ms. Verified all eight tools and memory cleanup with python -m backend.genie.smoke against Supabase. | F07 next. F26 still needs delegated OAuth. F38 remains open for the full evaluation. React still uses its demo state. |
 | 2026-12-26 | F46 | Added `twiggy.cart_history`, written in the same transaction as the cart edit. `python -m pytest backend/tests/test_cart_history.py backend/tests/test_commerce.py backend/tests/test_mcp.py backend/tests/test_genie.py backend/tests/test_storage.py -q` passed 44 on a temporary local database. Ran `python -m backend.db init` on the configured Supabase database, then added and removed a dish with a demo token, restarted the app and read the cart back over MCP. | Edits made before this change have no history. |
+| 2026-12-26 | F47 | Restaurants now open and close by open_hours in India time. `python -m pytest backend/tests evals/tests -q` passed 157 in the working folder on a temporary local database with the clock fixed at 19:00. Browser journeys were not rerun. | Between 02:00 and 10:00 India time every restaurant is closed. Set RESTAURANT_CLOCK on the server for demos and evals then. |

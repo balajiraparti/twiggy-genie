@@ -8,7 +8,7 @@ Run the [setup and HTTP example](../README.md#fastapi-commerce-service). Open /d
 | GET /profile | Read profile including revision and location |
 | PUT /profile | Send full editable profile, replacing revision with expected_revision. Use location_source demo for a city estimate or manual with lat, lng and address. Acknowledge empty exclusions with allergens_acknowledged. Saves invalidate reviews, offers and budget exceptions. Inspect cart_blockers |
 | GET /restaurants | Eligible open restaurants in profile city with matching_dishes |
-| GET /restaurants/{restaurant_id}/menu | Restaurant summary and paged dishes. A closed restaurant in the profile city is readable with eligible=false. Other cities and unknown IDs return 404 |
+| GET /restaurants/{restaurant_id}/menu | Restaurant summary and paged dishes. A restaurant that is closed (is_open false, or outside open_hours in India time) is left out of search. In the profile city its menu stays readable with eligible=false, and adds, previews and orders fail with CLOSED. Other cities and unknown IDs return 404 |
 | GET /cart | Refresh totals, version, constraints and blockers without changing the cart |
 | POST /cart/items | Edit the active cart or accept an offer as described below |
 | POST /orders/preview | Use expected_version from the cart. Returns terms and a five-minute confirmation_id. Each fresh review replaces the previous one |

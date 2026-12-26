@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from psycopg.types.json import Jsonb
 
+from . import hours
 from . import responses as out
 from .common import User, allow_token, digest, failure, page, pool
 from .models import Filters, MenuFilters, Signup
@@ -94,7 +95,7 @@ def conflicts(p, d):
     return out
 
 
-JOIN = """select d.*, r.city,r.name as restaurant_name,r.cuisine,r.is_open,r.lat,r.lng,r.rating as restaurant_rating
+JOIN = """select d.*, r.city,r.name as restaurant_name,r.cuisine,r.is_open,r.open_hours,r.lat,r.lng,r.rating as restaurant_rating
 from twiggy.dishes d join twiggy.restaurants r on r.id=d.restaurant_id """
 
 
@@ -105,6 +106,10 @@ def ranked(user, f, rid=None):
     ).fetchall()
     if rid and (not rows or rows[0]["city"] != user.profile["city"]):
         failure(404, "NOT_FOUND")
+    # A menu stays readable after hours, marked closed. Search leaves closed restaurants out.
+    rows = hours.live(rows)
+    if not rid:
+        rows = [d for d in rows if d["is_open"]]
     result = []
     for d in rows:
         minutes = eta(user.profile, d)

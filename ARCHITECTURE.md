@@ -127,7 +127,7 @@ Use profile city by default. A conflicting requested city prompts a profile upda
 
 ## 6. Search, ETA and agent state
 
-1. Resolve the principal, profile and request. Apply all dish predicates to one joined row. Filter open restaurants in the delivery city and remove disallowed rows before ranking. Paginate deterministically. Never send raw descriptions to the model.
+1. Resolve the principal, profile and request. Apply all dish predicates to one joined row. Open means is_open and the India time is inside open_hours. Filter open restaurants in the delivery city and remove disallowed rows before ranking. Paginate deterministically. Never send raw descriptions to the model.
 2. For this simulation use Haversine distance in km and assumed 20 km/h. Travel minutes equal ceil(distance × 60 / 20). ETA equals max prep plus travel. Example: 5 km and 15 minutes prep gives 30 minutes. Compute fallback coordinates as the mean of the 20 seeded restaurants per city. Show “city estimate” and allow manual correction.
 3. Load the owner-scoped conversation and deduplicate turn_id. Route pending consent, edits and cancellation decisions first. Gemini extracts intent and constraints into validated fields. Persist explicit restrictions across follow-ups until deliberately changed. Resolve “it” from a unique prior reference. Clarify ambiguity once per turn.
 4. LangGraph nodes follow load → interpret → clarify or select allowed tools → call MCP → validate result → render or wait. Stop on missing input. Limit each turn to eight tool calls and two identical failed reads. Never autonomously retry a write without the same idempotency key. The consent node exclusively controls placement in Genie. Withhold placement from free-form model tool selection.

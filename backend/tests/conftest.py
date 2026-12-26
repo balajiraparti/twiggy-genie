@@ -12,6 +12,9 @@ from psycopg.conninfo import make_conninfo
 from backend.db import connect, initialize, seed
 from backend.main import app
 
+# Every restaurant in the dataset is inside its hours at 19:00, whenever the tests run.
+os.environ.setdefault("RESTAURANT_CLOCK", "19:00")
+
 
 @pytest.fixture(scope="module")
 def isolated():

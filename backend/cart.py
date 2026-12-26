@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
+from . import hours
 from . import responses as out
 from .catalog import JOIN, conflicts, eta, locate, vegetarian
 from .common import User, canonical, digest, failure
@@ -44,7 +45,7 @@ def dishes(user, ids):
     ).fetchall()
     if len(data) != len(ids):
         failure(404, "NOT_FOUND")
-    return {d["id"]: d for d in data}
+    return {d["id"]: d for d in hours.live(data)}
 
 
 def snapshot(user):
