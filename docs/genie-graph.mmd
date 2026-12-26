@@ -1,0 +1,86 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph LR;
+	__start__([<p>__start__</p>]):::first
+	orchestrator(orchestrator)
+	hydrate(hydrate)
+	guidance(guidance)
+	search(search)
+	menu(menu)
+	more(more)
+	reorder(reorder)
+	clarify(clarify)
+	unavailable(unavailable)
+	cart_history(cart_history)
+	decide(decide)
+	preview(preview)
+	edit(edit)
+	add_choice(add_choice)
+	preferences(preferences)
+	learn(learn)
+	forget(forget)
+	episodes(episodes)
+	select(select)
+	reset(reset)
+	cart(cart)
+	history(history)
+	track(track)
+	cancel(cancel)
+	verify(verify)
+	respond(respond)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> hydrate;
+	add_choice --> verify;
+	cancel --> verify;
+	cart --> verify;
+	cart_history --> verify;
+	clarify --> verify;
+	decide --> verify;
+	edit --> verify;
+	episodes --> verify;
+	forget --> verify;
+	guidance --> verify;
+	history --> verify;
+	hydrate --> orchestrator;
+	learn --> verify;
+	menu --> verify;
+	more --> verify;
+	orchestrator -.-> add_choice;
+	orchestrator -.-> cancel;
+	orchestrator -.-> cart;
+	orchestrator -.-> cart_history;
+	orchestrator -.-> clarify;
+	orchestrator -.-> decide;
+	orchestrator -.-> edit;
+	orchestrator -.-> episodes;
+	orchestrator -.-> forget;
+	orchestrator -.-> guidance;
+	orchestrator -.-> history;
+	orchestrator -.-> learn;
+	orchestrator -.-> menu;
+	orchestrator -.-> more;
+	orchestrator -.-> preferences;
+	orchestrator -.-> preview;
+	orchestrator -.-> reorder;
+	orchestrator -.-> reset;
+	orchestrator -.-> respond;
+	orchestrator -.-> search;
+	orchestrator -.-> select;
+	orchestrator -.-> track;
+	orchestrator -.-> unavailable;
+	preferences --> verify;
+	preview --> verify;
+	reorder --> verify;
+	reset --> verify;
+	search --> verify;
+	select --> verify;
+	track --> verify;
+	unavailable --> verify;
+	verify --> orchestrator;
+	respond --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
