@@ -330,6 +330,13 @@ def finish(pool, job, result, events):
                     (scope, attribute, value, norm["polarity"], norm["statement"]),
                     inferred=kind == "order",
                 )
+                if scope == "any" and kind == "extract":
+                    job["store_writes"] += [
+                        ("drop", {"scope": s, "attribute": a})
+                        for s, a in memory.supersede(
+                            db, ids[0], row["seq"], attribute, value, norm["polarity"]
+                        )
+                    ]
                 saved = db.execute(
                     "select revision,confirmed_at::text,expires_at::text from twiggy.preference_facts where owner_id=%s and scope=%s and attribute=%s",
                     (ids[0], scope, attribute),
@@ -386,7 +393,10 @@ async def _sync_store_writes(pool, job, runtime: memstore.MemoryRuntime | None):
     if not await run_in_threadpool(_still_same_generation, pool, owner_id, expected_gen):
         return
     for kind, doc in writes:
-        if kind == "preference":
+        if kind == "drop":
+            ns = memstore.pref_namespace(owner_id, doc["scope"])
+            await store.adelete(ns, f"{doc['scope']}:{doc['attribute']}")
+        elif kind == "preference":
             ns = memstore.pref_namespace(owner_id, doc["scope"])
             key = f"{doc['scope']}:{doc['attribute']}"
             await store.aput(ns, key, doc, ttl=memstore.PREF_TTL_MINUTES)

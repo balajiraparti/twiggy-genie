@@ -172,6 +172,37 @@ def save(db, ids, fact, *, inferred=False):
     )
 
 
+def supersede(db, owner, seq, attribute, value, polarity):
+    """A taste stated in general replaces an older, contrary one kept for a single meal.
+
+    Returns the (scope, attribute) pairs removed, so their store copies can go too.
+    """
+
+    def leaning(value, polarity):
+        if attribute != "spice":
+            return polarity
+        mild = value.casefold() in ("mild", "mild rice", "less spicy", "low spice", "medium spice")
+        return "mild" if mild == (polarity == "like") else "hot"
+
+    rows = db.execute(
+        """select f.scope,f.value,f.polarity from twiggy.preference_facts f
+        join twiggy.turns t using(owner_id,conversation_id,turn_id)
+        where f.owner_id=%s and f.attribute=%s and f.scope<>'any' and t.seq<%s""",
+        (owner, attribute, seq),
+    ).fetchall()
+    stale = [
+        (row["scope"], attribute)
+        for row in rows
+        if leaning(row["value"], row["polarity"]) != leaning(value, polarity)
+    ]
+    for scope, _ in stale:
+        db.execute(
+            "delete from twiggy.preference_facts where owner_id=%s and scope=%s and attribute=%s",
+            (owner, scope, attribute),
+        )
+    return stale
+
+
 def score(item, facts):
     item_text = (
         item["name"]

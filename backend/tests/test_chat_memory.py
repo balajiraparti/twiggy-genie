@@ -11,7 +11,7 @@ from test_genie import app, user  # noqa: F401 - shared fixture
 
 
 def script(monkeypatch, *, summary="The diner asked for spicy food."):
-    seen = {"tasks": [], "past_chats": [], "about_diner": []}
+    seen = {"tasks": [], "past_chats": [], "about_diner": [], "preferences": []}
 
     async def model(client, name, prompt, *args):
         data = json.loads(prompt)
@@ -28,6 +28,7 @@ def script(monkeypatch, *, summary="The diner asked for spicy food."):
             return learning.Episode(highlights=[])
         seen["past_chats"].append(data["food_context"].get("past_chats"))
         seen["about_diner"].append(data["food_context"].get("about_diner"))
+        seen["preferences"].append(data["food_context"].get("preferences"))
         # The planner sees a search and raises no preference signal.
         return providers.Plan(intent="search", query="rice")
 
@@ -105,3 +106,44 @@ def test_gemini_list_answers_are_wrapped(monkeypatch):
         providers.ask(Client(), "gemini", "{}", learning.INSTRUCTIONS, learning.Learning)
     )
     assert [p.value for p in out.preferences] == ["spicy"]
+
+
+def test_a_general_correction_replaces_the_same_taste_kept_for_one_meal(app, monkeypatch):  # noqa: F811
+    seen = script(monkeypatch)
+    scripted = providers.ask
+    heard = {
+        "spicy at dinner please": [learning.Preference(scope="dinner", value="spicy"),
+                                   learning.Preference(scope="dinner", value="paneer")],
+        "no more spicy food for me": [learning.Preference(value="spicy", polarity="dislike")],
+        "mild for breakfast": [learning.Preference(scope="breakfast", value="mild")],
+    }
+
+    async def model(client, name, prompt, *args):
+        data = json.loads(prompt)
+        if args and data["food_context"]["task"] == "extract":
+            return learning.Learning(preferences=heard.get(data["request"], []))
+        return await scripted(client, name, prompt, *args)
+
+    monkeypatch.setattr(providers, "ask", model)
+    h = user(app)
+    tastes = lambda: {  # noqa: E731
+        (f["scope"], f["value"], f["polarity"])
+        for f in app.get("/api/memory", headers=h).json()["facts"]
+    }
+
+    chat(app, h, "mild for breakfast")
+    wait_for(lambda: ("breakfast", "mild", "like") in tastes())
+    chat(app, h, "spicy at dinner please")
+    wait_for(lambda: ("dinner", "spicy", "like") in tastes())
+    chat(app, h, "no more spicy food for me")
+    wait_for(lambda: ("any", "spicy", "dislike") in tastes())
+    # The dinner spice note contradicts it. Paneer is another taste, and mild breakfasts agree.
+    assert tastes() == {
+        ("any", "spicy", "dislike"),
+        ("dinner", "paneer", "like"),
+        ("breakfast", "mild", "like"),
+    }
+    # The planner reads the store copy, so it must be gone from there too.
+    chat(app, h, "rice for dinner")
+    assert seen["preferences"][-1] is not None
+    assert ["dinner", "spicy"] not in seen["preferences"][-1]
