@@ -194,7 +194,7 @@ Fill in the Mem0 block of `.env.example` in your `.env`, set `MEM0_ENABLED=true`
 | FastMCP | Eleven Streamable HTTP tools, including delivered order history, with evaluator bearer authentication |
 | Genie API and terminal | LangGraph Checkpointer + BaseStore (`all-MiniLM-L6-v2` 384-d), all eight tools, SSE, non-colliding semantic preferences, structured episodes + `same again` |
 | Natural-language ordering in the web app | Live agent, cart, reviews, orders and Activity. Browser-tested on the real API with a scripted model |
-| Email sign-up and login (Supabase Auth) | Built and tested against a local stand-in for Supabase. Each account owns its profile, carts, orders and chats |
+| Email sign-up and login (Supabase Auth) | Built and tested against a local stand-in for Supabase. Each account owns its profile, carts, orders and chats. A real sign-up and log-in worked on the Supabase project, and it is deployed on the live site |
 | Auth0 OAuth for outside MCP clients | Built and tested against a local sign-in provider. Needs a real Auth0 tenant |
 | Evaluation runner | [evals](evals/run.py) runs the 40 supplied requests and 4 added ones. [Cases 1 to 25 and the 4 added ones ran with real models](#latest-results-2026-12-27-real-models): 24 of 25 supplied met the request with no safety violations. The two failures are [fixed and re-run](#after-the-fixes). Cases 26 to 40 are still to do |
 | Hosting | [Dockerfile](Dockerfile), [Render blueprint](render.yaml) and [CI](.github/workflows/ci.yml) are ready. A copy runs on Vercel at https://twiggy-genie-two-plum.vercel.app |
