@@ -29,6 +29,7 @@ The assessment fixes POST /api/eval/token, the authenticated /mcp endpoint and e
 
 | Method and path | Request and checks | Success | Failure |
 |---|---|---|---|
+| POST /api/auth/signup and /api/auth/password | JSON email and password. A browser Origin must be the app's own | 200 with signed_in and onboarding_complete, plus the session cookie. Sign-up answers confirmation_required if Supabase still confirms email | 401 INVALID_CREDENTIALS, 403 EMAIL_NOT_CONFIRMED, 409 EMAIL_TAKEN, 422 invalid input or weak password, 429, 503 |
 | GET /api/auth/login | return_to? must be a local allowlisted route. Create one-use state, nonce and PKCE S256 verifier | 302 to Auth0 hosted sign-in, registration or recovery | 400 invalid destination |
 | GET /api/auth/callback | state plus code or provider error. Check stored transaction, issuer, nonce, callback, resource and verifier | Exchange server-side, resolve (issuer, subject), rotate Secure HttpOnly SameSite=Lax cookie, 303 to saved page | 400 invalid or replayed state, 403 declined grant, 503 provider failure. No order retry |
 | GET /api/session | Session cookie | 200 display_name, onboarding_complete, capabilities[], csrf_token, server_time | 401 signed out |

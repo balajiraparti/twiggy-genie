@@ -4,7 +4,7 @@
 
 [Architecture](../ARCHITECTURE.md) · [Streaming app](GENIE_STREAMING.md) · [Implementation plan](superpowers/plans/2026-12-22-twiggy-genie.md)
 
-**Decided:** Auth0 for sign-in and OAuth 2.1, Supabase Postgres for application data. Pre-register Genie and Inspector for the first release. Provider configuration and live interoperability remain untested.
+**Decided:** Auth0 for sign-in and OAuth 2.1, Supabase Postgres for application data. Pre-register Genie and Inspector for the first release. Provider configuration and live interoperability remain untested. **Update 2026-12-27:** diners now sign up and log in with email and password through Supabase Auth ([routes](../backend/supabase_auth.py)). The server makes their built-in Genie's MCP credential itself. Auth0 applies only to OAuth from outside MCP clients.
 
 **Assessment interpretation.** POST /api/eval/token provisions a new user with the submitted diet, allergens, city and budget and returns {"token":"..."}. The caller sends Authorization: Bearer <token> directly to /mcp. No redirect, callback, client ID or registration request is required. Repeating the same profile creates a different principal with an empty cart. OAuth dynamic registration creates an application identity, which the grading contract never requests. Leave it disabled for this release.
 

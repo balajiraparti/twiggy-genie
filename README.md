@@ -341,4 +341,4 @@ Replies were slow in this re-run (typed replies averaged about 13 s on the 7 cas
 
 ## Development workflow
 
-Work on one feature at a time on dev. Test each change, update the relevant guides and project status, then commit and push it separately. Keep main unchanged until the final release review.
+Work on one feature at a time on dev. Test each change, update the relevant guides and project status, then commit and push it separately. main is the release baseline and is updated from dev when the owner asks.

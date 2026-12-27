@@ -13,7 +13,7 @@ The API signs cursors and derives each private confirmation from a per-account k
 
 ## 1. Design boundaries
 
-Postgres owns identity mappings, profiles, menus, cart versions, approvals, order history and durable conversation state. Auth0 owns passwords and interactive identity. No payment, real courier or shared-cart tables are needed. The six dataset files supply catalogue and evaluation fixtures only. This is a design for migrations and integration tests. It makes no changes to a live database.
+Postgres owns identity mappings, profiles, menus, cart versions, approvals, order history and durable conversation state. Supabase Auth owns diners' passwords (Auth0 is kept for outside MCP clients). No payment, real courier or shared-cart tables are needed. The six dataset files supply catalogue and evaluation fixtures only. This is a design for migrations and integration tests. It makes no changes to a live database.
 
 **Conventions.** Use a private application schema. Unless specified, id is a server-generated UUID primary key, foreign keys use the referenced type, fields are NOT NULL, and timestamps are timestamptz in UTC. A trailing ? means nullable. created_at defaults to database time. Update updated_at on mutable business rows. Use bigint for versions, sequences and whole-rupee totals, integer for unit prices, numeric(2,1) for ratings and numeric(9,6) for coordinates. Use text with named CHECK constraints for bounded vocabularies. Never trust client timestamps for approval or cancellation deadlines.
 

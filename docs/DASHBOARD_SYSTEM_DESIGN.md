@@ -73,7 +73,7 @@ Example after a selection, assuming 12 minutes of simulated travel. No order exi
 
 ### Surface behaviour
 
-**Profile.** Auth0 supplies login and recovery. Require a supported city, delivery address and manual coordinates or explicit demo location, diet and a confirmed allergen selection, including an explicit “none”. Show the saved budget and this cart's cap separately. Reject unsupported restrictions with a clear explanation. Saving a material change invalidates review and marks incompatible lines for removal.
+**Profile.** Supabase Auth supplies email sign-up and login; password recovery has no screen yet. Require a supported city, delivery address and manual coordinates or explicit demo location, diet and a confirmed allergen selection, including an explicit “none”. Show the saved budget and this cart's cap separately. Reject unsupported restrictions with a clear explanation. Saving a material change invalidates review and marks incompatible lines for removal.
 
 **Chat.** Show example prompts on an empty transcript. Display the interpreted constraints and up to three selectable dish names. Selecting a name reveals details including allergens, price and the Add action. Use no per-dish images in chat, menus, discovery, cart or history. Keep the homepage photograph as a single brand image. “Show more” uses the previous search cursor and filter fingerprint. Changed filters invalidate that cursor. A closed restaurant's menu remains inspectable with ordering disabled. Resolve selection by dish ID even when two names and prices match.
 

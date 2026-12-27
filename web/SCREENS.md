@@ -5,7 +5,7 @@
 | Screen | How to reach it |
 |---|---|
 | Homepage | Start at the root. Type what you want. The request continues after sign-in |
-| Sign in | Choose Sign in with Auth0 when it is configured, or Continue in demo |
+| Sign in | Sign up or log in with email and password, or choose Continue in demo. Sign in with Auth0 also shows when Auth0 is configured |
 | Onboarding and preferences | Create demo profile, or select the avatar later. Changes apply to the next search and flag cart conflicts |
 | Connected apps | Open Preferences, then Connected apps. Signed-in diners allow or revoke Genie's access |
 | Chat | Write freely. Genie answers in a sentence. Up to three choices sit under the latest reply. Select a name for details |
