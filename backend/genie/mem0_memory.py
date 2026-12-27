@@ -26,7 +26,7 @@ RETRY_INIT_SECONDS = 300
 MAX_WAITING = 50
 RECALL_SECONDS = 3
 WRITE_WAIT_SECONDS = 20
-MODEL_TIMEOUT_MS = 30_000
+MODEL_TIMEOUT_MS = 60_000  # The free model has taken over 20 seconds a call.
 # Pinecone lists a change a few seconds late, so our own recent writes are laid over what it returns.
 SETTLE_SECONDS = 60
 
@@ -322,11 +322,15 @@ class SemanticMemory:
             # Deletes share this thread, so only a later erase can have passed this check.
             if not store or not still_current():
                 return
-            events = store.add(
+            add = lambda: store.add(  # noqa: E731
                 text,
                 user_id=str(owner),
                 metadata={"conversation_id": str(conversation_id)},
             )["results"]
+            try:
+                events = add()
+            except Exception:  # noqa: BLE001 - a failed read of the message saved nothing.
+                events = add()
             saved, removed = [], False
             for event in events:
                 if event.get("event") == "DELETE":
