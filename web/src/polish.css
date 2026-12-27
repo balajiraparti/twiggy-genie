@@ -1,0 +1,318 @@
+/* Visual refinements on top of style.css and workspace.css.
+   Removing the import in main.tsx brings the earlier look back. */
+
+:root {
+  --edge: #c7d9ce;
+  --soft-shadow: 0 1px 2px #0957430d, 0 6px 18px #0957430a;
+}
+
+/* Feedback: every control answers to hover, press and focus. */
+button,
+.button,
+nav a,
+.avatar {
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s,
+    transform 0.16s;
+}
+button:not(:disabled):active,
+.button:active {
+  transform: scale(0.98);
+}
+.shade:active {
+  transform: none;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
+}
+.request:focus-within {
+  border-color: var(--leaf);
+  box-shadow: 0 0 0 3px #09574321;
+}
+.request input:focus-visible {
+  outline: none;
+}
+
+/* Header and side navigation */
+header .avatar {
+  border: 1px solid var(--edge);
+}
+nav a[aria-current="page"] {
+  background: white;
+  box-shadow: var(--soft-shadow);
+}
+
+/* Home */
+.trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  list-style: none;
+  padding: 0;
+  margin: 34px 0 0;
+  font-size: 14px;
+  color: #546a61;
+}
+.trust li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.trust svg {
+  color: var(--leaf);
+}
+
+/* Chat: keep lines a comfortable length on wide screens. */
+.feed > *,
+.composer > * {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+}
+.composer > .request,
+.composer > .filters {
+  margin-inline: auto;
+}
+.tabs a,
+.tabBtn {
+  min-height: 44px;
+}
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+}
+.botText {
+  white-space: pre-line;
+}
+.botText:last-child {
+  margin-bottom: 0;
+}
+.botTurn {
+  box-shadow: var(--soft-shadow);
+  background: white;
+  align-self: flex-start;
+}
+.bubble {
+  background: var(--leaf);
+  color: white;
+  margin-bottom: 12px;
+}
+
+/* Waiting for a reply */
+.typing {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+}
+.typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--leaf);
+  animation: typing 1.2s ease-in-out infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/* Dish choices as cards */
+.choices {
+  display: grid;
+  gap: 8px;
+}
+.choices li {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.choices li:hover {
+  border-color: #83ae98;
+}
+.choices .choice {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+}
+.choices .choice:hover {
+  background: none;
+}
+.choices li > button:last-child {
+  border-color: var(--leaf);
+  min-width: 72px;
+}
+.choices li > button:last-child:hover {
+  background: var(--leaf);
+  color: white;
+}
+
+/* Order preview, receipt and yes/no questions inside a reply */
+.botTurn .notice {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  max-height: none;
+  overflow: visible;
+  background: #fffaf0;
+  border: 1px solid #f1d9a8;
+  border-radius: 14px;
+}
+.botTurn .notice .bill {
+  padding: 10px 0;
+  border-color: #f1d9a8;
+}
+.botTurn .notice .wrap button {
+  flex: 1 1 130px;
+}
+.botTurn .notice p:last-child {
+  margin-bottom: 0;
+}
+
+/* Your order */
+.cart h3 {
+  margin: 0;
+}
+.cart .row {
+  margin: 0;
+}
+.cart .row p {
+  margin: 4px 0 10px;
+}
+.cart .row small {
+  display: block;
+}
+.cart .row small::first-letter {
+  text-transform: uppercase;
+}
+.cart .row .wrap button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+.cart > button {
+  flex: none;
+  margin-top: 10px;
+}
+.cart h2 ~ small {
+  margin-bottom: 4px;
+}
+
+/* Orders and recent chats */
+b[aria-live] {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--leaf);
+  font-size: 13px;
+}
+.orderCard,
+.chatList button {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--soft-shadow);
+}
+.orderCard {
+  padding: 16px 18px;
+  margin: 14px 0 0;
+}
+/* orders.css stacks the last row of buttons on phones; a card keeps its own layout. */
+.checkout > .orderCard.wrap:last-of-type {
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+}
+.orderCard > svg {
+  color: var(--leaf);
+}
+.chatList {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.chatList li {
+  margin: 0;
+}
+.chatList button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 14px 18px;
+}
+.tag {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--mint);
+  font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+  .drawerButton:not(.primary) {
+    border-color: var(--edge);
+  }
+}
+@media (max-width: 760px) {
+  .tabs {
+    padding-inline: 4%;
+    row-gap: 0;
+  }
+  .tabs .spacer {
+    display: none;
+  }
+  .tabs small {
+    width: 100%;
+    padding-bottom: 6px;
+    line-height: 1.2;
+  }
+  .feed,
+  .composer {
+    padding-inline: 4%;
+  }
+  .botTurn {
+    max-width: 100%;
+    padding: 12px 14px;
+  }
+  .trust {
+    margin-top: 24px;
+    flex-direction: column;
+  }
+  .orderCard .button {
+    width: 100%;
+  }
+  .orderCard .spacer {
+    min-width: 70%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

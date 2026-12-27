@@ -30,10 +30,15 @@ import {
   SlidersHorizontal,
   ArrowUpRight,
   Check,
+  UserRound,
+  ShieldCheck,
+  Leaf,
+  Info,
 } from "lucide-react";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/dm-sans";
 import "./style.css";
+import "./polish.css";
 
 export const go = (page: string) => {
   location.hash = page;
@@ -508,7 +513,7 @@ function App() {
         </span>
         {signed ? (
           <a href="#profile" className="avatar" aria-label="Preferences">
-            AK
+            <UserRound />
           </a>
         ) : (
           <a href="#login" className="button" onClick={() => ask("")}>
@@ -548,6 +553,20 @@ function App() {
                 </button>
               ))}
             </div>
+            <ul className="trust">
+              <li>
+                <ShieldCheck />
+                Nothing is ordered until you say yes
+              </li>
+              <li>
+                <Leaf />
+                Respects your diet and allergens
+              </li>
+              <li>
+                <Info />
+                Demo orders, nothing is charged
+              </li>
+            </ul>
           </section>
           <picture>
             <source media="(max-width:760px)" srcSet="/dosa-mobile.jpg" />
@@ -568,15 +587,15 @@ function App() {
               <MessageSquarePlus />
               New chat
             </a>
-            <a href="#recent">
+            <a href="#recent" aria-current={page === "recent" ? "page" : undefined}>
               <History />
               Recent chats
             </a>
-            <a href="#orders">
+            <a href="#orders" aria-current={page === "orders" || page.startsWith("order-") ? "page" : undefined}>
               <ReceiptText />
               Orders
             </a>
-            <a href="#profile">
+            <a href="#profile" aria-current={page === "profile" ? "page" : undefined}>
               <SlidersHorizontal />
               Preferences
             </a>

@@ -3,6 +3,7 @@ import {
   ArrowUp,
   Brain,
   CheckCircle,
+  MessageSquare,
   Search,
   ShoppingBag,
   Square,
@@ -425,20 +426,30 @@ export function LiveWorkspace({
         <p>
           <a href="#new">+ Start a new conversation</a> (your cart and saved tastes persist across chats).
         </p>
+        <ul className="chatList">
         {conversations.map((c) => (
-          <p key={c.conversation_id}>
+          <li key={c.conversation_id}>
             <button
               onClick={() => {
                 onSelectConversation(c.conversation_id);
                 go("chat");
               }}
             >
-              Chat {c.conversation_id.slice(0, 8)} ·{" "}
-              {new Date(c.updated_at).toLocaleTimeString()}
-              {c.conversation_id === session.conversationId ? " (active)" : ""}
+              <MessageSquare />
+              Chat ·{" "}
+              {new Date(c.updated_at).toLocaleString(undefined, {
+                day: "numeric",
+                month: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+              {c.conversation_id === session.conversationId && (
+                <span className="tag">Current</span>
+              )}
             </button>
-          </p>
+          </li>
         ))}
+        </ul>
       </main>
     );
   }
@@ -628,7 +639,16 @@ export function LiveWorkspace({
                   </div>
                 ) : (
                   <div key={m.id} className="botTurn">
-                    <p className="botText">{m.text}</p>
+                    <p className="botText">
+                      {m.text}
+                      {m.streaming && (
+                        <span className="typing" aria-hidden="true">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                      )}
+                    </p>
                     {m.needsGrant && (
                       <a
                         className="button primary"
@@ -722,8 +742,9 @@ export function LiveWorkspace({
                     {m.response?.preview && (
                       <div className="notice">
                         <b>
-                          Order Preview · {m.response.preview.restaurant_name} (
-                          {m.response.preview.stage} confirmation)
+                          Order Preview · {m.response.preview.restaurant_name}
+                          {m.response.preview.stage === "SECOND" &&
+                            " · second confirmation"}
                         </b>
                         {m.response.preview.lines.map((l) => (
                           <div key={l.dish_id} className="bill">
@@ -835,7 +856,7 @@ export function LiveWorkspace({
                     {m.response?.receipt && (
                       <div className="notice">
                         <b>
-                          Order {m.response.receipt.status} ·{" "}
+                          Order {m.response.receipt.status.replace(/_/g, " ").toLowerCase()} ·{" "}
                           {m.response.receipt.restaurant_name} (₹
                           {m.response.receipt.total})
                         </b>
@@ -951,7 +972,10 @@ export function LiveWorkspace({
           </div>
         )}
 
-        <button className="drawerButton primary" onClick={() => setDrawer(true)}>
+        <button
+          className={cartCount ? "drawerButton primary" : "drawerButton"}
+          onClick={() => setDrawer(true)}
+        >
           <ShoppingBag />
           View cart · {cartCount} · ₹{cartSum}
         </button>
@@ -979,7 +1003,7 @@ export function LiveWorkspace({
         </div>
         {!cartCount ? (
           <div className="empty">
-            <Search />
+            <ShoppingBag />
             <h3>Your tiffin is empty</h3>
             <p>Ask Genie in chat to find a dish or repeat a past order.</p>
           </div>

@@ -76,7 +76,7 @@ export function Orders({
         <h1>Your orders</h1>
         <small>Simulated orders. Nothing is charged or delivered.</small>
         {items.map((o) => (
-          <div className="row wrap" key={o.order_id}>
+          <div className="orderCard wrap" key={o.order_id}>
             <ReceiptText />
             <div className="spacer">
               <b>
@@ -86,7 +86,7 @@ export function Orders({
               {o.lines.map((l) => `${l.name} × ${l.quantity}`).join(", ")}
               <br />
               <small>
-                {o.status} · ₹{o.total}
+                {o.status.replace(/_/g, " ")} · ₹{o.total}
               </small>
             </div>
             <a className="button" href={`#order-${o.order_id}`}>
@@ -94,7 +94,10 @@ export function Orders({
             </a>
           </div>
         ))}
-        {liveOrders && !items.length && <p>No orders yet.</p>}
+        {!liveOrders && <p role="status">Loading your orders…</p>}
+        {liveOrders && !items.length && (
+          <p>No orders yet. Tell Genie what you would like to eat.</p>
+        )}
         <p>
           <a href="#chat">Back to chat</a>
         </p>
@@ -124,7 +127,7 @@ export function Orders({
       <h1>Order {liveDetail.order_id.slice(0, 8)}</h1>
       <p>
         {liveDetail.restaurant_name} ·{" "}
-        <b aria-live="polite">{liveDetail.status}</b>
+        <b aria-live="polite">{liveDetail.status.replace(/_/g, " ")}</b>
       </p>
       {st >= 0 && (
         <ol className="progress">
