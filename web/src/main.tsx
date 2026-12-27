@@ -8,6 +8,7 @@ import {
   getAuthSessionApi,
   listConversationsApi,
   logoutAuthApi,
+  passwordAuthApi,
   saveProfileApi,
   serverReady,
   setApiCsrf,
@@ -306,6 +307,87 @@ const AUTH_ERRORS: Record<string, string> = {
   token_exchange_failed: "Sign-in could not be completed. Please try again.",
 };
 
+const PASSWORD_ERRORS: Record<string, string> = {
+  INVALID_CREDENTIALS: "That email and password do not match.",
+  EMAIL_NOT_CONFIRMED: "Open the confirmation link sent to your email, then log in.",
+  EMAIL_TAKEN: "That email already has an account. Log in instead.",
+  WEAK_PASSWORD: "Choose a stronger password.",
+  EMAIL_REJECTED: "That email address was not accepted. Try another one.",
+  VALIDATION_ERROR: "Enter a valid email and a password of at least 6 characters.",
+  SIGNUP_DISABLED: "New sign-ups are switched off right now.",
+  RATE_LIMITED: "Too many attempts. Wait a few minutes, then try again.",
+};
+
+function PasswordForm({
+  creating,
+  setCreating,
+  signedIn,
+}: {
+  creating: boolean;
+  setCreating: (v: boolean) => void;
+  signedIn: () => Promise<void>;
+}) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setNote("");
+        try {
+          const res = await passwordAuthApi(creating ? "signup" : "password", email.trim(), password);
+          if (res.signed_in) await signedIn();
+          else {
+            setCreating(false);
+            setNote("Check your email, open the confirmation link, then log in here.");
+          }
+        } catch (err) {
+          setNote(PASSWORD_ERRORS[(err as { code?: string }).code || ""] || "Sign-in is not available right now. Please try again.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label>
+        Email
+        <input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+      <label>
+        Password
+        <input
+          type="password"
+          name="password"
+          autoComplete={creating ? "new-password" : "current-password"}
+          required
+          minLength={6}
+          maxLength={72}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </label>
+      {note && <p role="alert">{note}</p>}
+      <div className="wrap">
+        <button className="primary" disabled={busy}>
+          {busy ? "Please wait…" : creating ? "Sign up" : "Log in"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCreating(!creating);
+            setNote("");
+          }}
+        >
+          {creating ? "I already have an account" : "Create an account"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 // Auth0 callbacks return to addresses such as #login?auth_error=access_denied.
 function readHash() {
   const [route, query] = location.hash.slice(1).split("?");
@@ -328,7 +410,8 @@ function App() {
   const [checking, setChecking] = useState(true);
   const [open, setOpen] = useState(false);
   const [connected, connect] = useState(true);
-  const [authInfo, setAuthInfo] = useState<{ auth0: boolean; eval: boolean }>({ auth0: false, eval: true });
+  const [authInfo, setAuthInfo] = useState({ auth0: false, password: false, eval: true });
+  const [creating, setCreating] = useState(false);
   const [grantInfo, setGrantInfo] = useState<{ scopes: string[]; expires_in_seconds: number } | null>(null);
   const [prompt, setPrompt] = useState(
     "Something spicy under ₹300, no peanuts",
@@ -340,15 +423,19 @@ function App() {
     else setApiCsrf("");
   }, [session?.csrfToken]);
 
-  useEffect(() => {
-    const restore = getAuthSessionApi().then(async (info) => {
+  async function loadAccount() {
+    await getAuthSessionApi().then(async (info) => {
       if (!info) return;
-      if (!info.authenticated && saved.session?.authMode === "auth0") {
+      if (!info.authenticated && saved.session?.authMode === "account") {
         // The server session ended. Never keep showing the previous account.
         setSigned(false);
         setSession(null);
       }
-      setAuthInfo({ auth0: info.auth0_enabled, eval: info.eval_enabled });
+      setAuthInfo({
+        auth0: info.auth0_enabled,
+        password: Boolean(info.password_enabled),
+        eval: info.eval_enabled,
+      });
       if (info.authenticated && info.user) {
         setApiCsrf(info.csrf_token);
         const [recent] = await listConversationsApi("");
@@ -358,7 +445,7 @@ function App() {
           token: "",
           conversationId: conv.conversation_id,
           revision: info.user.revision,
-          authMode: "auth0",
+          authMode: "account",
           csrfToken: info.csrf_token,
         });
         connect(Boolean(info.mcp_grant?.connected));
@@ -370,15 +457,19 @@ function App() {
         }
         setSigned(true);
         if (!info.onboarding_complete) go("onboard");
+        else if (location.hash.startsWith("#login")) go("chat");
       }
     });
-    restore
+  }
+
+  useEffect(() => {
+    loadAccount()
       .catch(() => setProblem("Your account could not be loaded. Please refresh."))
       .finally(() => setChecking(false));
   }, []);
 
   useEffect(() => {
-    if (session?.authMode === "auth0" && (route === "apps" || route === "consent")) {
+    if (session?.authMode === "account" && (route === "apps" || route === "consent")) {
       getAuthGrantsApi()
         .then((g) => {
           connect(g.connected);
@@ -436,13 +527,14 @@ function App() {
   }, []);
   useEffect(() => {
     if (route === "logout") {
-      if (session?.authMode === "auth0") {
+      if (session?.authMode === "account") {
         logoutAuthApi().catch(() => {});
       }
       setApiCsrf("");
       setSigned(false);
       setSession(null);
       setProfile(initial);
+      setCreating(false);
       sessionStorage.removeItem(SESSION_KEY);
       ask("");
       setPrompt("");
@@ -460,13 +552,23 @@ function App() {
         <section>
           <Logo />
           <div>
-            <h1>Welcome back</h1>
+            <h1>{creating && authInfo.password ? "Create your account" : "Welcome back"}</h1>
             <p>
-              {authInfo.auth0
+              {authInfo.password || authInfo.auth0
                 ? "Sign in to keep your preferences and order history, or explore with a demo account."
                 : "Explore Twiggy Genie with a demo account."}
             </p>
             {problem && <p role="alert">{problem}</p>}
+            {authInfo.password && (
+              <PasswordForm
+                creating={creating}
+                setCreating={setCreating}
+                signedIn={async () => {
+                  setProblem("");
+                  await loadAccount();
+                }}
+              />
+            )}
             {authInfo.auth0 && (
               <p>
                 <a className="button primary" href="/api/auth/login">
@@ -475,7 +577,7 @@ function App() {
               </p>
             )}
             <button
-              className={authInfo.auth0 ? "" : "primary"}
+              className={authInfo.auth0 || authInfo.password ? "" : "primary"}
               disabled={connecting}
               onClick={() => startSession(profile)}
             >
@@ -485,8 +587,8 @@ function App() {
               <a href="#onboard">Create demo profile</a>
             </p>
             <details>
-              <summary>Need help signing in?</summary>Use the demo without
-              credentials. Refreshing clears this session.
+              <summary>Need help signing in?</summary>The demo needs no
+              credentials and lasts until you close this tab.
             </details>
           </div>
         </section>
@@ -612,7 +714,7 @@ function App() {
             problem={problem}
             onboard={page === "onboard"}
             save={async (p) => {
-              const account = session?.authMode === "auth0";
+              const account = session?.authMode === "account";
               if (session && (page === "profile" || account)) {
                 try {
                   const res = await saveProfileApi(session.token, p, session.revision);
@@ -640,12 +742,12 @@ function App() {
                 : "Connect MCP Inspector to Twiggy Genie?"}
             </h1>
             <p>
-              {session?.authMode === "auth0"
+              {session?.authMode === "account"
                 ? "Choose whether Genie may use your account through the Twiggy tools."
                 : `Demo permissions for Aarav Kulkarni · ${profile.city}. No external access is granted.`}
             </p>
             {problem && <p role="alert">{problem}</p>}
-            <h2>{session?.authMode === "auth0" ? "Genie" : "MCP Inspector"} · {connected ? "Connected" : "Disconnected"}</h2>
+            <h2>{session?.authMode === "account" ? "Genie" : "MCP Inspector"} · {connected ? "Connected" : "Disconnected"}</h2>
             <ul>
               <li>Browse menus and dietary details</li>
               <li>Edit your cart</li>
@@ -654,7 +756,7 @@ function App() {
                 approval
               </li>
             </ul>
-            {session?.authMode === "auth0" && grantInfo && (
+            {session?.authMode === "account" && grantInfo && (
               <p>
                 <small>
                   Active scopes: {grantInfo.scopes.join(", ") || "none"} ·{" "}
@@ -663,7 +765,7 @@ function App() {
               </p>
             )}
             <div className="wrap">
-              {session?.authMode === "auth0" ? (
+              {session?.authMode === "account" ? (
                 connected ? (
                   <button
                     onClick={async () => {

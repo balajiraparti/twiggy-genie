@@ -24,6 +24,11 @@ export default defineConfig({
       cwd: "..",
     },
     {
+      command: `${python} -m backend.tests.mock_supabase --port 8097`,
+      port: 8097,
+      cwd: "..",
+    },
+    {
       command: `${python} -m uvicorn backend.main:app --host 127.0.0.1 --port 8010`,
       url: "http://127.0.0.1:8010/readyz",
       cwd: "..",
@@ -49,6 +54,8 @@ export default defineConfig({
         AUTH0_CLIENT_SECRET: "local-secret",
         AUTH0_CALLBACK_URL: `${origin}/api/auth/callback`,
         SESSION_SECRET: "local-browser-tests-only",
+        SUPABASE_URL: "http://127.0.0.1:8097",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_local",
       },
     },
   ],

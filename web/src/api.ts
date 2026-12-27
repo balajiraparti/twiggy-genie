@@ -26,14 +26,15 @@ export type ApiSession = {
   token: string;
   conversationId: string;
   revision: number;
-  authMode?: "eval" | "auth0";
+  authMode?: "eval" | "account";
   csrfToken?: string;
 };
 
 export type AuthSessionResponse = {
   authenticated: boolean;
-  auth_mode: "auth0" | "none";
+  auth_mode: "account" | "none";
   auth0_enabled: boolean;
+  password_enabled?: boolean;
   eval_enabled: boolean;
   onboarding_complete: boolean;
   csrf_token?: string;
@@ -517,6 +518,22 @@ export async function getAuthSessionApi(): Promise<AuthSessionResponse | null> {
   } catch {
     return null;
   }
+}
+
+export async function passwordAuthApi(
+  mode: "signup" | "password",
+  email: string,
+  password: string,
+) {
+  return jsonRequest<{ signed_in: boolean; confirmation_required?: boolean }>(
+    `/api/auth/${mode}`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    },
+  );
 }
 
 export async function logoutAuthApi() {

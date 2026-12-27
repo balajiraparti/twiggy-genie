@@ -80,7 +80,7 @@ npm ci
 npm run dev
 ```
 
-Run `npm run build` for types and bundling, and `npx playwright install chromium` once for the browser tests. `npm test` checks the pages against a mocked API. `npm run test:e2e` runs whole conversations against the real API, agent, MCP tools and database, with a scripted model and a local sign-in page. It needs `E2E_DATABASE_URL`, an initialized and seeded disposable database.
+Run `npm run build` for types and bundling, and `npx playwright install chromium` once for the browser tests. `npm test` checks the pages against a mocked API. `npm run test:e2e` runs whole conversations against the real API, agent, MCP tools and database, with a scripted model and local stand-ins for the sign-in providers. It needs `E2E_DATABASE_URL`, an initialized and seeded disposable database.
 
 **Voice typing.** Press the microphone beside Send, speak, and press it again. The words appear in the chat box. Check them, then press Send. The browser records (up to 30 seconds) and our server transcribes with [faster-whisper](https://github.com/SYSTRAN/faster-whisper), an open-source Whisper. No outside speech service or key is used and the audio is not stored. Install `backend/requirements.txt`, then restart the API. The first recording downloads the `base` model (about 150 MB). Set `WHISPER_MODEL=small` for better accuracy at more memory and time. It writes English, so Hindi may come out wrong. The microphone needs HTTPS or localhost.
 
@@ -104,7 +104,17 @@ When the dataset changes, scan its free text for planted instructions with `pyth
 
 ## Environment
 
-The checker needs no keys. [.env.example](.env.example) lists the database and token settings plus future service settings. Auth0 and LLM keys are unnecessary for commerce testing. Keep credentials out of Git, screenshots and logs.
+## Sign up and log in
+
+Diners sign up and log in with an email and password through Supabase Auth. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in .env (Supabase dashboard, Project Settings, then Data API for the URL and API Keys for the publishable key). Without them the sign-in form is hidden and the demo still works.
+
+In the Supabase dashboard open Authentication, Sign In / Providers, Email and turn **Confirm email** off. Supabase's built-in mailer is for team testing only, so with confirmation on most new users never receive the link. The trade-off is that an address is not proven to belong to the person who signs up.
+
+Open `#login`, choose **Create an account**, then save your profile: address, diet (vegetarian, Jain, eggetarian or non-vegetarian), allergens to avoid and a default budget per meal. New accounts start as vegetarian in Bengaluru, avoiding peanut, with a budget of ₹500. Every cart, order and chat belongs to the signed-in account. There is no password reset screen yet.
+
+The server checks the password with Supabase and then keeps its own HttpOnly session cookie for 12 hours, with CSRF and origin checks. The browser never receives a Supabase key or token. **Continue in demo**, `POST /api/eval/token` and evaluator tokens on `/mcp` work without any sign-in. OAuth for outside MCP clients still uses Auth0.
+
+The checker needs no keys. [.env.example](.env.example) lists the database and token settings plus future service settings. Sign-in and LLM keys are unnecessary for commerce testing. Keep credentials out of Git, screenshots and logs.
 
 ## Typed addresses
 
@@ -184,7 +194,8 @@ Fill in the Mem0 block of `.env.example` in your `.env`, set `MEM0_ENABLED=true`
 | FastMCP | Eleven Streamable HTTP tools, including delivered order history, with evaluator bearer authentication |
 | Genie API and terminal | LangGraph Checkpointer + BaseStore (`all-MiniLM-L6-v2` 384-d), all eight tools, SSE, non-colliding semantic preferences, structured episodes + `same again` |
 | Natural-language ordering in the web app | Live agent, cart, reviews, orders and Activity. Browser-tested on the real API with a scripted model |
-| Auth0 sign-in and MCP grants | Built and tested against a local sign-in provider. Needs a real Auth0 tenant |
+| Email sign-up and login (Supabase Auth) | Built and tested against a local stand-in for Supabase. Each account owns its profile, carts, orders and chats |
+| Auth0 OAuth for outside MCP clients | Built and tested against a local sign-in provider. Needs a real Auth0 tenant |
 | Evaluation runner | [evals](evals/run.py) runs the 40 supplied requests and 4 added ones. [Cases 1 to 25 and the 4 added ones ran with real models](#latest-results-2026-12-27-real-models): 24 of 25 supplied met the request with no safety violations. The two failures are [fixed and re-run](#after-the-fixes). Cases 26 to 40 are still to do |
 | Hosting | [Dockerfile](Dockerfile), [Render blueprint](render.yaml) and [CI](.github/workflows/ci.yml) are ready. A copy runs on Vercel at https://twiggy-genie-two-plum.vercel.app |
 
@@ -231,6 +242,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-27 | Claude Code polished the web screens for desktop and mobile with the ui-ux-pro-max design guidance. | Web build, 18 mocked browser checks and 22 browser journeys passed with a scripted model. Before and after screenshots compared. |
 | 2026-12-27 | Claude Code added the optional Mem0 memory with Pinecone and Neo4j. | 212 tests passed; checked with made-up diners against the real stores and in the local app. |
 | 2026-12-27 | Claude Code streamed replies after their wording checks and added a plain-language tool trace under each message. | 227 backend and evaluation tests, 22 browser journeys with a scripted model and 18 mocked browser checks passed locally. |
+| 2026-12-27 | Claude Code added Supabase email sign-up and login, its web screens, and chat access for signed-in accounts. | 217 backend tests and 24 browser journeys passed against a local stand-in for Supabase. |
 
 ## Evaluate Genie
 
@@ -323,9 +335,9 @@ Replies were slow in this re-run (typed replies averaged about 13 s on the 7 cas
 
 ## Host it
 
-**Vercel.** The live copy was deployed with `vercel deploy --prod`, using the [Dockerfile](Dockerfile), [vercel.json](vercel.json) and [.vercelignore](.vercelignore). The project uses the Container framework preset. Set `DATABASE_URL` (Supabase transaction pooler, port 6543), `SESSION_SECRET`, `APP_ORIGIN`, `PORT=8000`, `ENABLE_GENIE`, `ENABLE_EVAL_TOKENS` and the model keys in the project's environment variables. An idle instance stops after a few minutes, so background memory summaries can run late.
+**Vercel.** The live copy was deployed with `vercel deploy --prod`, using the [Dockerfile](Dockerfile), [vercel.json](vercel.json) and [.vercelignore](.vercelignore). The project uses the Container framework preset. Set `DATABASE_URL` (Supabase transaction pooler, port 6543), `SESSION_SECRET`, `APP_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PORT=8000`, `ENABLE_GENIE`, `ENABLE_EVAL_TOKENS` and the model keys in the project's environment variables. An idle instance stops after a few minutes, so background memory summaries can run late.
 
-**Render.** Create a Render blueprint from [render.yaml](render.yaml) and enter the database URL, model keys and Auth0 values in its dashboard. The image needs about 2 GB of memory. Then add `https://<your-host>/api/auth/callback` to the Auth0 application's allowed callback URLs.
+**Render.** Create a Render blueprint from [render.yaml](render.yaml) and enter the database URL, model keys, Supabase Auth values and Auth0 values in its dashboard. The image needs about 2 GB of memory. Then add `https://<your-host>/api/auth/callback` to the Auth0 application's allowed callback URLs.
 
 ## Development workflow
 

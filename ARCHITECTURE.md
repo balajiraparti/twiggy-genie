@@ -32,7 +32,7 @@ Open [architecture.drawio](architecture.drawio) in diagrams.net to edit the syst
 | Server | Python, FastAPI, Pydantic, Uvicorn | One async runtime for typed HTTP, streaming, MCP and Python evaluations |
 | MCP | Official Python SDK v2, MCPServer and Client, Streamable HTTP | One implementation for public clients and Genie. The [v2 SDK](https://github.com/modelcontextprotocol/python-sdk) uses MCPServer. The [v1 FastMCP example](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x) belongs to a different version. Avoid mixing these APIs or adding a second server framework |
 | Persistence | Supabase Postgres, SQLAlchemy, Alembic, psycopg | Relational joins, row locks, constraints and transactional checkout fit the data. |
-| Identity | Auth0 for OIDC and OAuth 2.1 | Resource-specific access and delegated permissions |
+| Identity | Supabase Auth for email sign-up and login. Auth0 for OAuth 2.1 from outside MCP clients | Supabase is already the database provider and holds the passwords. The app issues its own session cookie, so the browser holds no provider token |
 | Agent | [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) with [Gemini via ChatGoogleGenerativeAI](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai) | Explicit decision nodes separate language understanding from review and execution. Choose a tool-capable Flash model and pin its available model ID after a live smoke test |
 | Verification | pytest, HTTPX, real Postgres, Playwright, MCP Inspector | Test service rules, transport interoperability, concurrent transactions and browser journeys independently |
 | Hosting | One container from the Dockerfile plus managed Supabase. Deployed on Vercel (Hobby, Dublin) on 2026-12-27; the Render blueprint is kept | Same public origin for UI, API and MCP. On Vercel an idle instance stops, so background memory work waits for the next visit, and the database must use the transaction pooler. An always-on host such as [Render](https://render.com/docs/web-services) avoids the delay |
@@ -73,6 +73,7 @@ flowchart LR
 | POST /api/eval/token | Accept JSON profile below, validate and atomically create a fresh isolated evaluation user and credential. Return HTTP 200 with just token. No signup, captcha or existing login |
 | GET, PUT /api/profile | Read or replace own validated profile. Increment profile revision and invalidate outstanding reviews |
 | GET /api/auth/login, GET /api/auth/callback, POST /api/auth/logout | Backend-managed sign-in, OAuth authorization and logout |
+| POST /api/auth/signup, POST /api/auth/password | Email sign-up and login through Supabase Auth. Issues the same HttpOnly session as Auth0 sign-in |
 | GET /.well-known/oauth-protected-resource/mcp | Public resource metadata for OAuth discovery |
 | GET /api/conversations/{id}/turns/{turn_id} | Owner-scoped snapshot for interrupted turns |
 | GET /api/conversations/{id}/activity and /activity/{event_id} under the same conversation | Owner-scoped, cursor-paginated timeline and safe details |
@@ -96,6 +97,8 @@ Example evaluator input and response
 Accept veg, jain, eggetarian, nonveg. Missing optional budget means no saved cap. A city-only evaluator gets a synthetic address and labelled reference coordinates. Reject unknown cities, unsupported tags and invalid budgets with actionable validation errors. Rate-limit token creation with room for the full suite. Evaluation credentials can access only simulated commerce for their principal.
 
 Follow the [OAuth contract](docs/MCP_OAUTH.md). Use an opaque browser session and per-user OAuth access token for Genie. Verify audience and scope on every call. Owner-scoped queries use the authenticated principal exclusively. Store separate evaluator token digests with a proposed 24-hour expiry. Restrict direct database access to backend roles.
+
+An account that signs in with Supabase has no provider token for MCP. At login the server makes a random credential for the built-in Genie, stores it encrypted and never sends it to the browser. Ordering still needs the diner's confirmation.
 
 ## 4. Data model and ownership
 

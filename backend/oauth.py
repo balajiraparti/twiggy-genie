@@ -351,6 +351,12 @@ def get_mcp_grant(db, owner_id) -> dict | None:
 router = APIRouter(prefix="/api/auth")
 
 
+def _password_enabled() -> bool:
+    from .supabase_auth import config
+
+    return bool(config())
+
+
 @router.get("/session")
 def session_info(req: Request):
     cfg = auth0_config()
@@ -361,6 +367,7 @@ def session_info(req: Request):
             "authenticated": False,
             "auth_mode": "none",
             "auth0_enabled": bool(cfg),
+            "password_enabled": _password_enabled(),
             "eval_enabled": os.getenv("ENABLE_EVAL_TOKENS", "false").lower() == "true",
             "onboarding_complete": False,
             "mcp_grant": None,
@@ -380,6 +387,7 @@ def session_info(req: Request):
             "authenticated": False,
             "auth_mode": "none",
             "auth0_enabled": bool(cfg),
+            "password_enabled": _password_enabled(),
             "eval_enabled": os.getenv("ENABLE_EVAL_TOKENS", "false").lower() == "true",
             "onboarding_complete": False,
             "mcp_grant": None,
@@ -388,8 +396,9 @@ def session_info(req: Request):
     now = datetime.now(UTC)
     return {
         "authenticated": True,
-        "auth_mode": "auth0",
+        "auth_mode": "account",
         "auth0_enabled": bool(cfg),
+        "password_enabled": _password_enabled(),
         "eval_enabled": os.getenv("ENABLE_EVAL_TOKENS", "false").lower() == "true",
         "onboarding_complete": bool(row["onboarding_complete"]),
         "csrf_token": row["csrf_token"],
@@ -462,9 +471,25 @@ async def login(req: Request, next: str = "chat"):
     return await _start_auth(req, "login", next, "openid profile email")
 
 
+def _regrant_password_account(req: Request) -> bool:
+    from .supabase_auth import config, grant_chat
+
+    cfg, raw_sid, storage = config(), req.cookies.get(SESSION_COOKIE), req.app.state.pool
+    if not (cfg and raw_sid and storage):
+        return False
+    with storage.connection() as db:
+        row = get_session_record(db, raw_sid)
+        if not row or row["issuer"] != cfg["issuer"]:
+            return False
+        grant_chat(db, row["owner_id"])
+    return True
+
+
 @router.get("/login/mcp")
 async def login_mcp(req: Request, scope: str = " ".join(MCP_SCOPES), next: str = "apps"):
     requested = [s for s in scope.split() if s in MCP_SCOPES] or list(MCP_SCOPES)
+    if await run_in_threadpool(_regrant_password_account, req):
+        return RedirectResponse(f"{app_origin()}/#{next.lstrip('#')[:40]}", status_code=302)
     return await _start_auth(
         req,
         "mcp_grant",

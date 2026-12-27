@@ -29,6 +29,7 @@ from .genie.learning import worker
 from .mcp_server import Transport, create_server, metadata
 from .oauth import router as auth_router
 from .orders import router as orders
+from .supabase_auth import router as password_router
 
 
 async def warm(app, embeddings):
@@ -116,6 +117,7 @@ app.include_router(catalogue)
 app.include_router(cart)
 app.include_router(orders)
 app.include_router(auth_router)
+app.include_router(password_router)
 app.include_router(genie)
 app.include_router(transcribe.router)
 app.router.routes.append(Route("/mcp", Transport()))
