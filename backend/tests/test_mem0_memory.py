@@ -288,7 +288,36 @@ def body(c, headers, message):
 def test_model_calls_have_a_time_limit_and_are_retried(monkeypatch):
     pytest.importorskip("google.genai")
     monkeypatch.setenv("GOOGLE_API_KEY", "not-a-real-key")
+    monkeypatch.delenv("GOOGLE_API_KEY_BACKUP", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY_BACKUP", raising=False)
     store = mem0_memory._bounded(type("Store", (), {"llm": type("LLM", (), {})()})())
     options = store.llm.client._api_client._http_options
     assert options.timeout == mem0_memory.MODEL_TIMEOUT_MS
     assert options.retry_options.attempts == mem0_memory.MODEL_ATTEMPTS
+
+
+def test_the_backup_key_takes_over_only_when_the_main_key_is_refused(monkeypatch):
+    genai = pytest.importorskip("google.genai")
+    errors = pytest.importorskip("google.genai.errors")
+    monkeypatch.setenv("GOOGLE_API_KEY", "main")
+    monkeypatch.delenv("GOOGLE_API_KEY_BACKUP", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY_BACKUP", "spare")
+    used, refusal = [], [429]
+
+    class Client:
+        def __init__(self, api_key, http_options):
+            self.key, self.models = api_key, self
+
+        def generate_content(self, **request):
+            used.append(self.key)
+            if self.key == "main":
+                raise errors.APIError(refusal[0], {})
+            return "answer"
+
+    monkeypatch.setattr(genai, "Client", Client)
+    store = mem0_memory._bounded(type("Store", (), {"llm": type("LLM", (), {})()})())
+    assert store.llm.client.models.generate_content(model="m") == "answer"
+    assert used == ["main", "spare"]
+    refusal[0] = 500
+    with pytest.raises(errors.APIError):
+        store.llm.client.models.generate_content(model="m")

@@ -17,6 +17,7 @@ import tempfile
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 from . import memory, providers
 
@@ -121,17 +122,36 @@ def _import_mem0():
 
 
 def _bounded(store):
-    """Time limit and retries for Mem0's model calls, which it otherwise gives none."""
+    """Time limit, retries and the backup key for Mem0's model calls."""
     from google import genai
-    from google.genai import types
+    from google.genai import errors, types
 
-    store.llm.client = genai.Client(
-        api_key=os.getenv("GOOGLE_API_KEY"),
-        http_options=types.HttpOptions(
-            timeout=MODEL_TIMEOUT_MS,
-            retry_options=types.HttpRetryOptions(attempts=MODEL_ATTEMPTS),
-        ),
-    )
+    def client(key):
+        return genai.Client(
+            api_key=key,
+            http_options=types.HttpOptions(
+                timeout=MODEL_TIMEOUT_MS,
+                retry_options=types.HttpRetryOptions(attempts=MODEL_ATTEMPTS),
+            ),
+        )
+
+    key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+    backup = os.getenv("GOOGLE_API_KEY_BACKUP") or os.getenv("GEMINI_API_KEY_BACKUP")
+    store.llm.client = client(key or backup)
+    if key and backup:
+        main, spare = store.llm.client, client(backup)
+
+        def generate_content(**request):
+            try:
+                return main.models.generate_content(**request)
+            except errors.APIError as exc:
+                if exc.code not in providers.KEY_FAILURES:
+                    raise
+                return spare.models.generate_content(**request)
+
+        store.llm.client = SimpleNamespace(
+            models=SimpleNamespace(generate_content=generate_content)
+        )
     return store
 
 

@@ -20,6 +20,8 @@ os.environ["GEOCODE_ADDRESSES"] = "false"
 os.environ["MONGODB_URI"] = ""
 # Tests never write to the real Pinecone or Neo4j.
 os.environ["MEM0_ENABLED"] = ""
+# A backup key in .env must not reach the tests' stand-in models.
+os.environ["GEMINI_API_KEY_BACKUP"] = os.environ["GOOGLE_API_KEY_BACKUP"] = ""
 
 
 @pytest.fixture(scope="module")

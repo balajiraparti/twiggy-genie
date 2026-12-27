@@ -244,7 +244,9 @@ async def ask(client, name, prompt, system=SYSTEM, schema=Plan):
     # Tests and evaluations can point a provider at a local scripted model.
     url = os.getenv(name.upper() + "_API_URL") or url
     key = os.getenv(env) or (os.getenv("GEMINI_API_KEY") if name == "gemini" else None)
-    backup = os.getenv(env + "_BACKUP")
+    backup = os.getenv(env + "_BACKUP") or (
+        os.getenv("GEMINI_API_KEY_BACKUP") if name == "gemini" else None
+    )
     if not key:
         key, backup = backup, None
     if not key:
