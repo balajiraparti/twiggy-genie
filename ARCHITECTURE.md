@@ -16,7 +16,7 @@ Memory is written after the reply. Every chat message is read by an extraction m
 
 **Budget rule.** Recommendations, the verifier, the cart service and the order panel all use one cap: the saved budget or a lower limit given in chat. Genie refuses to pass it. The API's one-time budget approval remains for direct clients.
 
-Open [architecture.drawio](architecture.drawio) in diagrams.net to edit the system overview, core data model, checkout flow and trade-offs. The service design is planned. See [project status](PROJECT_STATUS.md) for verified work.
+Open [architecture.drawio](architecture.drawio) in diagrams.net to edit the system overview, core data model, checkout flow and trade-offs. Parts of this design are still planned. See [project status](PROJECT_STATUS.md) for built and verified work.
 
 **Proposed implementation baseline · 22 December 2026**  
 [OAuth 2.1](docs/MCP_OAUTH.md) · [Streaming app](docs/GENIE_STREAMING.md)  
@@ -116,11 +116,11 @@ Follow the [OAuth contract](docs/MCP_OAUTH.md). Use an opaque browser session an
 
 Index restaurant city and open flag, dish restaurant and price, order owner and placement time, credential digest and active reviews. Verify dish membership by FK and service check. Store timestamps in UTC and display IST. Use migrations and a transactional, repeatable ID-based import. Check 120 restaurants, 3,000 dishes, 25 per menu and no missing parents. Retain raw descriptions for audit only. Reject malformed rows before publishing the seed. Keep all 40 intent expectations outside runtime retrieval.
 
-### Optional semantic memory (Mem0, local trial)
+### Optional semantic memory (Mem0)
 
 With `MEM0_ENABLED=true`, a message that Genie's memory worker has finished with is also handed to Mem0 1.0.11 on a separate thread. Pinecone holds short facts and order records per account, and Neo4j holds a graph built from those facts. Recall reads both directly, without a model call, and the result reaches the planner as context only; it never filters or ranks dishes. Forget, erase and chat deletion remove from both stores, and graph nodes that no remaining fact mentions are pruned.
 
-Trade-offs: a second copy of taste data lives in two outside services; a message with something new costs about five model calls; Mem0 2.x dropped the graph store, so the version is pinned. Health, address, contact and budget text is kept out. It is not part of the deployed image.
+Trade-offs: a second copy of taste data lives in two outside services; a message with something new costs about five model calls; Mem0 2.x dropped the graph store, so the version is pinned. Health, address, contact and budget text is kept out. The Docker image includes it. It is off unless `MEM0_ENABLED=true`, and the live Vercel site has it switched on.
 
 ## 5. MCP contract
 
@@ -185,4 +185,4 @@ sequenceDiagram
 - Validate quantity, location bounds, enums, payload size and token scope. Keep personal data out of analytics. Hide exact addresses from model prompts and logs. Apply per-user and IP throttling, HTTPS, explicit origins, secret management and restrictive database grants. Limit evaluator data retention to the assessment window and document cleanup.
 - Log correlation ID, tool, duration, result code, model usage and stage transitions. Alert on duplicate attempts, elevated failures and latency. Reconcile uncertain writes by operation ID. On DB failure return unavailable and perform no speculative mutation. On model failure preserve MCP and manual controls.
 - Build React assets in a multi-stage image. Run migrations once, validate the seed, then start the ASGI host. Check readiness, actual MCP discovery, streaming through the proxy, token isolation and one order after deployment. Keep a previous image and backwards-compatible schema for rollback. Verify provider quotas and availability through 31 January.
-- Before release, record exact pinned package versions, model ID, deployment host, token instructions, known limitations and measured evaluation results. This design documents planned behaviour only.
+- Before release, record exact pinned package versions, model ID, deployment host, token instructions, known limitations and measured evaluation results. This document describes the design; [project status](PROJECT_STATUS.md) records what has been verified.

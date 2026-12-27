@@ -2,7 +2,7 @@
 
 Twiggy Genie is a food ordering assistant in development. The goal is to help diners find food that fits their diet, allergies, budget and delivery window. Diners review the cart before placing a simulated order.
 
-**Current development happens on [dev](https://github.com/balajiraparti/twiggy-genie/tree/dev).** The main branch holds the starting point until the project is ready for release.
+**Current development happens on [dev](https://github.com/balajiraparti/twiggy-genie/tree/dev).** The main branch is updated from dev for releases.
 
 ## Start the app
 
@@ -166,7 +166,7 @@ In a second PowerShell window, run `backend/.venv/Scripts/python.exe -m backend.
 
 ## Optional: Mem0 memory
 
-A local trial that remembers what a diner says about their food life, in Pinecone and Neo4j. It is off by default and Genie works the same without it.
+An optional memory that remembers what a diner says about their food life, in Pinecone and Neo4j. It is off by default and Genie works the same without it.
 
 ```powershell
 backend\.venv\Scripts\python -m pip install -r backend\requirements-mem0.txt
