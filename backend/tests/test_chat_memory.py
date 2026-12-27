@@ -147,3 +147,10 @@ def test_a_general_correction_replaces_the_same_taste_kept_for_one_meal(app, mon
     chat(app, h, "rice for dinner")
     assert seen["preferences"][-1] is not None
     assert ["dinner", "spicy"] not in seen["preferences"][-1]
+
+
+def test_a_saved_dislike_does_not_read_as_a_like():
+    from backend.genie.graph import saved_tastes
+
+    rows = [{"value": "spicy", "polarity": "dislike"}, {"value": "idli", "polarity": "like"}]
+    assert saved_tastes(rows) == ["no spicy", "idli"]

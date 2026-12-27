@@ -218,7 +218,7 @@ class Run:
                 msg,
                 "memory",
                 pending=pending,
-                preferences=[r["value"] for r in rows],
+                preferences=saved_tastes(rows),
             )
         if self.plan.intent == "preferences":
             rows, pending = await run_in_threadpool(self.turn.preferences)
@@ -246,7 +246,7 @@ class Run:
             if pending:
                 lead += " I'm still working through something you told me recently."
             return reply(
-                lead, "memory", pending=pending, preferences=[r["value"] for r in rows]
+                lead, "memory", pending=pending, preferences=saved_tastes(rows)
             )
         told = [
             *(["Here are your most recent meal decisions: " + " ".join(e["summary"] for e in self.episodes)] if self.episodes else []),
@@ -968,6 +968,11 @@ def _resolve_embeddings(runtime: Runtime[Run]) -> memstore.FoodEmbeddings:
         if isinstance(app_emb, memstore.FoodEmbeddings):
             return app_emb
     return memstore.default_runtime().embeddings
+
+
+def saved_tastes(rows) -> list[str]:
+    """The "Saved tastes" line under a reply; a dislike must not read as a like."""
+    return [("no " if r["polarity"] == "dislike" else "") + r["value"] for r in rows]
 
 
 async def _sync_store_if_empty(store: BaseStore, t) -> None:
