@@ -350,34 +350,6 @@ def test_stop(app, monkeypatch):
     )
 
 
-def test_vector_failure():
-    from contextlib import nullcontext
-
-    from psycopg import OperationalError
-
-    class OfflineVector:
-        def transaction(self):
-            return nullcontext()
-
-        def execute(self, query, args=None):
-            if "operator(" in query:
-                raise OperationalError()
-            return self
-
-        def fetchone(self):
-            return True
-
-        def fetchall(self):
-            return [
-                {"value": v, "scope": "any", "attribute": "food"}
-                for v in ["rice", "paneer"]
-            ]
-
-    assert [f["value"] for f in memory.recall(OfflineVector(), uuid4(), "rice")] == [
-        "rice"
-    ]
-
-
 def test_constraints_and_memory_switch(app):
     h = user(app)
     cid = start(app, h)

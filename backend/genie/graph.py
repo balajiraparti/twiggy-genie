@@ -1120,10 +1120,7 @@ async def hydrate(state: State, runtime: Runtime[Run]):
         if not enabled_now:
             timings["recall"] = round(1000 * (perf_counter() - before))
             return []
-        if r.store is not None:
-            res = await _recall_preferences_from_store(r.store, r.embeddings, t.owner, r.text)
-        else:
-            res = await run_in_threadpool(t.recall, r.text)
+        res = await _recall_preferences_from_store(r.store, r.embeddings, t.owner, r.text)
         timings["recall"] = round(1000 * (perf_counter() - before))
         return res
 

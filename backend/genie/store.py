@@ -242,14 +242,6 @@ class Turn:
             threads.forget_history(db, self.owner)
         self.state.update(summarized_seq=self.seq, erased_seq=self.seq)
 
-    def recall(self, text):
-        if not self.settings["enabled"]:
-            return []
-        with self.connection() as db:
-            if memory.settings(db, self.owner) != self.settings:
-                return []
-            return memory.recall(db, self.owner, text)
-
     def confirmation(self, request_id):
         with self.storage.connection() as db:
             user = account(db, self.key, owner_id=self.owner_hint)

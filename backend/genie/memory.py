@@ -4,8 +4,6 @@ import math
 import re
 import string
 
-from psycopg import Error
-
 MODEL = "food-concepts-v1"
 # Each coordinate represents a food concept, not a user or an identifier.
 GROUPS = (
@@ -156,57 +154,6 @@ def settings(db, owner, lock=False):
         + (" for update" if lock else ""),
         (owner,),
     ).fetchone() or {"enabled": True, "generation": 0}
-
-
-def recall(db, owner, text):
-    """Scope and time first. Use exact SQL cosine in Supabase, equivalent local arithmetic without the extension."""
-    topic = embed(text)
-    slot = next((s for i, s in enumerate(SLOTS) if topic[19 + i]), "any")
-    args = (owner, slot, MODEL)
-    base = """ from twiggy.preference_facts where owner_id=%s and scope in ('any',%s)
-            and model=%s and expires_at>clock_timestamp() order by (scope='any'),confirmed_at desc"""
-    cols = "select scope,attribute,value,polarity,statement,features"
-    text_low = (text or "").lower()
-    text_tokens = {w.strip(string.punctuation) for w in text_low.split() if len(w.strip(string.punctuation)) >= 3}
-    try:
-        if (
-            any(topic)
-            and db.execute(
-                "select 1 from pg_attribute where attrelid='twiggy.preference_facts'::regclass and attname='embedding' and not attisdropped"
-            ).fetchone()
-        ):
-            with db.transaction():
-                rows = db.execute(
-                    cols
-                    + ",1-(embedding operator(extensions.<=>) %s::real[]::extensions.vector) score"
-                    + base,
-                    (topic, *args),
-                ).fetchall()
-        else:
-            rows = db.execute(cols + base, args).fetchall()
-            for row in rows:
-                feats = row.get("features")
-                cos = cosine(topic, feats) if feats else 0.0
-                val_low = row["value"].lower()
-                lex = 1.0 if val_low in text_low else (
-                    0.5 if any(tok in val_low for tok in text_tokens) else 0.0
-                )
-                row["score"] = max(cos, lex)
-    except Error:
-        rows = db.execute(cols + base, args).fetchall()
-        for row in rows:
-            val_low = row["value"].lower()
-            row["score"] = float(
-                val_low in text_low or any(tok in val_low for tok in text_tokens)
-            )
-    slot_generic = slot != "any" and any(
-        w in text_low for w in ("usual", "favorite", "favourite", "preferred", "something for")
-    )
-    unique = {}
-    for row in rows:
-        if row["score"] >= 0.4 or (slot_generic and row["scope"] == slot):
-            unique.setdefault(row["attribute"], row)
-    return sorted(unique.values(), key=lambda x: -x["score"])[:3]
 
 
 def save(db, ids, fact, *, inferred=False):

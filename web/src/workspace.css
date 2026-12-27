@@ -95,24 +95,6 @@
   vertical-align: middle;
   color: var(--leaf);
 }
-.pick {
-  margin-bottom: 16px;
-}
-.pick summary {
-  list-style: none;
-  font-weight: 650;
-  font-size: 18px;
-  color: var(--leaf);
-  text-decoration: underline #83ae98;
-  text-underline-offset: 5px;
-  padding: 10px 0;
-}
-.pick .wrap {
-  justify-content: space-between;
-  background: var(--paper);
-  padding: 12px;
-  border-radius: 14px;
-}
 .cart {
   background: var(--paper);
   border-left: 1px solid var(--line);
