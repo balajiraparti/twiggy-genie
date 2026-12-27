@@ -164,6 +164,16 @@ Follow the FastAPI setup above. For an existing database, reinstall requirements
 
 In a second PowerShell window, run `backend/.venv/Scripts/python.exe -m backend.genie`. Each launch creates a fresh evaluator with automatic learning enabled. Use `/off` to pause and `/on` to resume. Try `remember I like spicy rice for dinner`, `/new`, `find spicy rice for dinner under 300`, `first`, `yes`, then `preview`. A further yes places a simulated order. Use `/memory`, `/history` and `/quit`. See [Genie endpoints, fallback and tests](docs/GENIE.md).
 
+## Optional: Mem0 memory
+
+A local trial that remembers what a diner says about their food life, in Pinecone and Neo4j. It is off by default and Genie works the same without it.
+
+```powershell
+backend\.venv\Scripts\python -m pip install -r backend\requirements-mem0.txt
+```
+
+Fill in the Mem0 block of `.env.example` in your `.env`, set `MEM0_ENABLED=true` and start the app. To check it against the real stores with made-up diners, run `python -m backend.tests.mem0_live` (about 25 model calls; it deletes what it saved). Switching the option off later leaves saved facts in Pinecone and Neo4j, so erase memory first if you want them gone.
+
 ## Feature status
 
 | Area | Current status on dev |
@@ -219,6 +229,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-26 | Claude added delivered order history to the MCP server. | 163 backend tests passed on a temporary local database. Not tried with an outside model client. |
 | 2026-12-27 | Claude Code made the saved budget a firm limit on recommendations and cart changes, moved chat checkpoints to MongoDB and added a budget check to the verifier. | 202 backend tests, 22 browser journeys and four real-model conversations passed, with the limits noted in PROJECT_STATUS.md. |
 | 2026-12-27 | Claude Code polished the web screens for desktop and mobile with the ui-ux-pro-max design guidance. | Web build, 18 mocked browser checks and 22 browser journeys passed with a scripted model. Before and after screenshots compared. |
+| 2026-12-27 | Claude Code added the optional Mem0 memory with Pinecone and Neo4j. | 209 tests passed; checked with made-up diners against the real stores. |
 
 ## Evaluate Genie
 

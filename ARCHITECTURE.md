@@ -116,6 +116,12 @@ Follow the [OAuth contract](docs/MCP_OAUTH.md). Use an opaque browser session an
 
 Index restaurant city and open flag, dish restaurant and price, order owner and placement time, credential digest and active reviews. Verify dish membership by FK and service check. Store timestamps in UTC and display IST. Use migrations and a transactional, repeatable ID-based import. Check 120 restaurants, 3,000 dishes, 25 per menu and no missing parents. Retain raw descriptions for audit only. Reject malformed rows before publishing the seed. Keep all 40 intent expectations outside runtime retrieval.
 
+### Optional semantic memory (Mem0, local trial)
+
+With `MEM0_ENABLED=true`, a message that Genie's memory worker has finished with is also handed to Mem0 1.0.11 on a separate thread. Pinecone holds short facts and order records per account, and Neo4j holds a graph built from those facts. Recall reads both directly, without a model call, and the result reaches the planner as context only; it never filters or ranks dishes. Forget, erase and chat deletion remove from both stores, and graph nodes that no remaining fact mentions are pruned.
+
+Trade-offs: a second copy of taste data lives in two outside services; a message with something new costs about five model calls; Mem0 2.x dropped the graph store, so the version is pinned. Health, address, contact and budget text is kept out. It is not part of the deployed image.
+
 ## 5. MCP contract
 
 Publish strict input models and structured success/error outputs for every tool. Required fields appear without a question mark. IDs are strings. Money and minutes are integers. Collections return an empty list on a valid empty search. Reject unknown inputs. Domain errors carry code, safe message, retryable flag and optional next action. Use standard protocol errors for invalid requests.
