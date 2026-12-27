@@ -222,21 +222,27 @@ class Run:
             )
         if self.plan.intent == "preferences":
             rows, pending = await run_in_threadpool(self.turn.preferences)
+            noted = []
+            if (semantic := mem0_memory.get()) and self.turn.settings["enabled"]:
+                noted = await semantic.read(semantic.profile, self.turn.owner)
+            # With Mem0 on, it is the main account of the diner. Older saved tastes
+            # it does not mention still follow, and are all there is when it is down.
+            said = " ".join(noted).casefold()
             tastes = voice.join(
                 ("you're not keen on " if r["polarity"] == "dislike" else "you like ")
                 + r["value"]
                 + (f" for {r['scope']}" if r["scope"] != "any" else "")
                 for r in rows
+                if r["value"].casefold() not in said
             )
-            lead = (
-                f"Here's what I remember: {tastes}."
-                if rows
-                else "I haven't saved any of your tastes yet."
-            )
-            if (semantic := mem0_memory.get()) and self.turn.settings["enabled"]:
-                noted = await semantic.read(semantic.profile, self.turn.owner)
-                if noted:
-                    lead += " I've also noted: " + "; ".join(noted[:6]) + "."
+            if noted:
+                lead = "Here's what I remember: " + "; ".join(noted[:8]) + "."
+                if tastes:
+                    lead += f" Saved earlier: {tastes}."
+            elif rows:
+                lead = f"Here's what I remember: {tastes}."
+            else:
+                lead = "I haven't saved any of your tastes yet."
             if pending:
                 lead += " I'm still working through something you told me recently."
             return reply(
