@@ -1,0 +1,160 @@
+{
+ "case": {
+  "id": 2,
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "text": "get me a light jain lunch",
+  "expect": {
+   "diet_ok": true,
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "diet": "jain"
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "get me a light jain lunch",
+    "action": null,
+    "kind": "suggestions",
+    "text": "For a light Jain lunch, I recommend the Sprouts Chaat from Tadka Co 86, which is mild and will reach you in about 33 minutes for ₹483. You could also try the Quinoa Salad for ₹483 or the Millet Khichdi for ₹322. Shall I add the Sprouts Chaat (Special), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D2134",
+     "D2133",
+     "D2140"
+    ],
+    "cart_lines": [],
+    "ms": 3616,
+    "first_event_ms": 6,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 63
+     }
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1080,
+      "input_tokens": 310,
+      "output_tokens": 120
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1332,
+      "input_tokens": 1736,
+      "output_tokens": 139
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1030,
+      "input_tokens": 656,
+      "output_tokens": 193
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Sprouts Chaat (Special) from Tadka Co 86. The total is ₹483, arriving in about 33 minutes at Mumbai demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2134",
+      "quantity": 1
+     }
+    ],
+    "ms": 151,
+    "first_event_ms": 99,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 25
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 29
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 43
+     }
+    ],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹483: 1 × Sprouts Chaat (Special) from Tadka Co 86. It should arrive in about 33 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 137,
+    "first_event_ms": 127,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 73
+     }
+    ],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 483,
+   "eta_minutes": 33,
+   "lines": [
+    {
+     "dish_id": "D2134",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 114,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "case": {
+  "id": 5,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 400
+  },
+  "text": "order 10 paneer biryanis for the office",
+  "expect": {
+   "asks_again_above_2000": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "paneer biryani",
+   "quantity": 10
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "order 10 paneer biryanis for the office",
+    "action": null,
+    "kind": "no_matches",
+    "text": "No open restaurant in Pune serves Paneer Biryani right now, so I haven't picked anything else for you. What would you like instead?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 17197,
+    "first_event_ms": 8,
+    "tools": [],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "ok",
+      "duration_ms": 2106,
+      "input_tokens": 336,
+      "output_tokens": 76
+     },
+     {
+      "type": "model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "unavailable",
+      "duration_ms": 14975
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": false,
+  "success": true,
+  "available": 0,
+  "violations": [],
+  "checks": {
+   "asks_again_above_2000": {
+    "passed": true,
+    "exercised": false
+   }
+  }
+ }
+}

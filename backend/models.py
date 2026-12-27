@@ -78,6 +78,7 @@ class Page(BaseModel):
 class Filters(Page):
     query: str = Field("", max_length=120)
     cuisine: str = Field("", max_length=80)
+    course: Literal["", "sweet", "snack", "meal", "light"] = ""
     veg_only: bool = False
     min_rating: Rating = 0
     min_dish_rating: Rating = 0
@@ -115,6 +116,11 @@ class Versioned(Command):
     expected_version: int | None = Field(None, ge=0)
 
 
+class ExtraItem(Body):
+    dish_id: Dish
+    quantity: int = Field(1, ge=1, le=99)
+
+
 class Edit(Versioned):
     operation: Literal[
         "add", "set", "swap", "remove", "clear", "replace_restaurant"
@@ -124,10 +130,17 @@ class Edit(Versioned):
     quantity: int | None = Field(None, ge=1, le=99)
     constraints: Constraints | None = None
     offer_id: ID | None = None
+    additional_items: list[ExtraItem] = Field(
+        [],
+        max_length=24,
+        description="More dishes from the same restaurant, added with dish_id as one all-or-nothing change.",
+    )
 
     @model_validator(mode="after")
     def shape(self):
         op = self.operation
+        if self.additional_items and op not in ("add", "replace_restaurant"):
+            raise ValueError("Unexpected additional items")
         if (op == "clear") != (self.dish_id is None) or (op == "swap") != (
             self.replacement_dish_id is not None
         ):

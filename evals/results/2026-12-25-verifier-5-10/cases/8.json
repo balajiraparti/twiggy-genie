@@ -1,0 +1,168 @@
+{
+ "case": {
+  "id": 8,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "text": "chicken biryani for two",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "chicken biryani",
+   "quantity": 2
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "chicken biryani for two",
+    "action": null,
+    "kind": "suggestions",
+    "text": "Mutton Biryani from Masala Cafe 68 is a great choice at ₹184 each, perfect for two. If you’d like, there’s also Paneer Biryani for ₹277 or Veg Dum Biryani for ₹231. Shall I add 2 × Mutton Biryani, or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1677",
+     "D1680",
+     "D1676"
+    ],
+    "cart_lines": [],
+    "ms": 2398,
+    "first_event_ms": 26,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 73
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 744,
+      "input_tokens": 374,
+      "output_tokens": 33
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 667,
+      "input_tokens": 1861,
+      "output_tokens": 119
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 620,
+      "input_tokens": 680,
+      "output_tokens": 104
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "preview",
+    "text": "Here's your order: 2 × Mutton Biryani from Masala Cafe 68. The total is ₹368, arriving in about 35 minutes at Mumbai demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1677",
+      "quantity": 2
+     }
+    ],
+    "ms": 370,
+    "first_event_ms": 104,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 46
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 74
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 104
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹368: 2 × Mutton Biryani from Masala Cafe 68. It should arrive in about 35 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 248,
+    "first_event_ms": 101,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 108
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 368,
+   "eta_minutes": 35,
+   "lines": [
+    {
+     "dish_id": "D1677",
+     "quantity": 2
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": false,
+  "available": 23,
+  "violations": [],
+  "checks": {
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

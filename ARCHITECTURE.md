@@ -2,11 +2,19 @@
 
 **MCP implementation.** [FastMCP](backend/mcp_server.py) shares FastAPI's process, lifespan and psycopg pool. A stateless Streamable HTTP route checks the evaluator token on each request, strips credentials from the SDK context and rechecks the digest inside the same account transaction as REST. Discovery and invocation share one tool registry. The extra authentication lookup trades a database round trip for immediate expiry checks on discovery and calls. No service-to-service bearer forwarding or second cart store is needed. See [MCP verification](docs/MCP_SERVER.md).
 
-See the [running REST surface](docs/COMMERCE.md) and page six of the diagram. The evaluator bearer resolves the owner on every commerce request. Simulated delivery uses persisted placement time and the database clock. The React demo still uses its own state.
+See the [running REST surface](docs/COMMERCE.md) and page six of the diagram. The evaluator bearer resolves the owner on every commerce request. Simulated delivery uses persisted placement time and the database clock. The web app uses the same routes and is served from the same process.
 
 **Commerce v1 implementation.** [FastAPI](backend/main.py) uses psycopg 3 and a versioned [SQL bootstrap](backend/schema.sql) on Postgres. The normalized SQLAlchemy and Alembic model below remains a longer-term design. The private schema groups profile, cart, offer and active review on one account row to serialize mutations per owner. Orders and operations have separate rows. This simplifies single-cart transactions at the cost of per-user write contention.
 
-[Genie v2](docs/GENIE.md) streams a greeting, restores owner-scoped LangGraph messages and retrieves pgvector facts and recent episodes concurrently. The model proposes intent and typed arguments. Structured actions and active approvals bypass planning. The official SDK invokes FastMCP in-process. One active turn per owner serializes the diner's chats. Each completion transaction also enqueues work for [background learning](backend/genie/learning.py). Separate preference and timeline workers trade immediate consistency for faster replies. See [measurements](docs/GENIE_BENCHMARK.md) and diagram page seven.
+[Genie v2](docs/GENIE.md) streams a greeting, restores owner-scoped LangGraph Checkpointer working history (`trim_messages` + `RemoveMessage`) and retrieves semantic preferences and structured episodes concurrently via LangGraph `BaseStore` ([memstore](backend/genie/memstore.py): `AsyncPostgresStore` with 384-d CPU `all-MiniLM-L6-v2` embeddings / pgvector when available, and Windows `ProactorEventLoop` selector bridge for Uvicorn). The model proposes a typed plan and code runs it through MCP. A [verifier](backend/genie/verification.py) checks the results and can send a search back to the orchestrator with a reason, for at most three rounds, without ever loosening diet or allergies. An optional local [cross-encoder](backend/genie/ranking.py) orders the dishes that pass, so only three reach a model. It needs about 3.4 GB of memory, so it is off by default. Then [voice](backend/genie/voice.py) turns the result into a sentence. A model may rephrase that sentence only if every number, dish and claim matches the tool result. Reviews, approvals, receipts and errors keep fixed wording. Structured actions, `"forget"`, `"same again"` reorder checks, and active approvals stay outside LLM write authority, while FastMCP runs in-process and background workers sync verified preferences and episodes under owner-generation locks. See [runtime guide](docs/GENIE.md) and diagram page seven.
+
+Memory is written after the reply. Every chat message is read by an extraction model, which decides whether it holds a lasting taste. A chat the diner has left is [summarized](backend/genie/threads.py) into `BaseStore`, and later chats recall those summaries. The trade-off is one extra model call per message and per chat, taken in the background.
+
+**Voice typing.** The [web chat](web/src/VoiceButton.tsx) records with `MediaRecorder` and posts the audio to `POST /api/transcribe`, where [faster-whisper](backend/transcribe.py) runs on our server's CPU, one recording at a time. It needs sign-in, accepts up to 2 MB and 60 seconds, and stores nothing. Only the text the user then sends reaches Genie, so approval rules are unchanged. The trade-off against the browser's Web Speech API is that it works across browsers and keeps audio away from third parties, at the cost of server memory and no live words while speaking.
+
+**Where chat state lives.** LangGraph checkpoints go to MongoDB when `MONGODB_URI` is set, else Postgres. There is one thread per diner and chat, kept 30 days. Postgres stays the record for accounts, carts, orders, saved tastes, chat turns and summaries, so a lost checkpoint is rebuilt from the turns. The trade-off is a second service to run, with no transaction across the two.
+
+**Budget rule.** Recommendations, the verifier, the cart service and the order panel all use one cap: the saved budget or a lower limit given in chat. Genie refuses to pass it. The API's one-time budget approval remains for direct clients.
 
 Open [architecture.drawio](architecture.drawio) in diagrams.net to edit the system overview, core data model, checkout flow and trade-offs. The service design is planned. See [project status](PROJECT_STATUS.md) for verified work.
 
@@ -27,7 +35,7 @@ Open [architecture.drawio](architecture.drawio) in diagrams.net to edit the syst
 | Identity | Auth0 for OIDC and OAuth 2.1 | Resource-specific access and delegated permissions |
 | Agent | [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) with [Gemini via ChatGoogleGenerativeAI](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai) | Explicit decision nodes separate language understanding from review and execution. Choose a tool-capable Flash model and pin its available model ID after a live smoke test |
 | Verification | pytest, HTTPX, real Postgres, Playwright, MCP Inspector | Test service rules, transport interoperability, concurrent transactions and browser journeys independently |
-| Hosting | One always-on Render web service plus managed Supabase | Same public origin for UI, API and MCP. [Render web services](https://render.com/docs/web-services) are the proposed host. Confirm cost and availability before provisioning |
+| Hosting | One container from the Dockerfile plus managed Supabase. Deployed on Vercel (Hobby, Dublin) on 2026-12-27; the Render blueprint is kept | Same public origin for UI, API and MCP. On Vercel an idle instance stops, so background memory work waits for the next visit, and the database must use the transaction pooler. An always-on host such as [Render](https://render.com/docs/web-services) avoids the delay |
 
 **Alternatives considered.** React with Express offers shared TypeScript types. FastAPI keeps the agent, evaluation runner and commerce rules together in Python and fits the requested Python SDK direction. A separate Next.js deployment offers server-rendered pages and independent releases, at the cost of a second deployment and more auth configuration. A separate MCP service can follow if tool traffic needs independent scaling. One deployment still contains three independently testable components. No queue, vector database, Redis or multi-agent coordination is required for 3,000 structured items.
 
@@ -74,7 +82,7 @@ flowchart LR
 | GET /api/restaurants, GET /api/restaurants/{id}/menu | Typed catalogue reads sharing the search and menu services |
 | GET /api/cart, POST /api/cart/items, POST /api/orders/preview, POST /api/orders, GET /api/orders/{id}, POST /api/orders/{id}/cancel | Commerce adapters use the same owner, eligibility, preview and lifecycle rules. No unrestricted order creation |
 | /mcp | Publicly reachable, bearer required for every protocol request |
-| GET /healthz, GET /readyz | Process liveness and bounded DB/schema/seed readiness. No sensitive configuration |
+| GET /healthz, GET /readyz | Process liveness and bounded DB/schema/seed readiness. Readiness also waits for the chat safety check to load. No sensitive configuration |
 
 Example evaluator input and response
 
@@ -120,6 +128,7 @@ Publish strict input models and structured success/error outputs for every tool.
 | view_cart | Empty object | Cart with version, restaurant, lines, quantities, totals, ETA, effective cap and blockers |
 | preview_order | expected_version? | Cart snapshot, masked destination, confirmation_id, expires_at and requires_second_confirmation |
 | place_order | confirmation_id, request_id? | Order receipt or SECOND_CONFIRMATION_REQUIRED with replacement confirmation_id, amount and expiry |
+| get_order_history | limit?, cursor? | Delivered orders of this account only, newest first, and counted favourites |
 | track_order | order_id | Order ID, state, timeline, ETA and can_cancel |
 | cancel_order | order_id, request_id? | Order ID, state and cancellation time or TOO_LATE |
 
@@ -166,6 +175,7 @@ sequenceDiagram
 
 ## 8. Reliability, privacy and release
 
+- Typed addresses are geocoded when the profile is saved (`backend/geocode.py`, OpenStreetMap Nominatim). Only a PIN code, or an area name and city, leaves the server; results are cached and limited to one request a second per process. A failure falls back to the city centre. A device location shared by the diner takes priority. The public service suits a demo; a larger deployment needs its own or a paid geocoder.
 - Validate quantity, location bounds, enums, payload size and token scope. Keep personal data out of analytics. Hide exact addresses from model prompts and logs. Apply per-user and IP throttling, HTTPS, explicit origins, secret management and restrictive database grants. Limit evaluator data retention to the assessment window and document cleanup.
 - Log correlation ID, tool, duration, result code, model usage and stage transitions. Alert on duplicate attempts, elevated failures and latency. Reconcile uncertain writes by operation ID. On DB failure return unavailable and perform no speculative mutation. On model failure preserve MCP and manual controls.
 - Build React assets in a multi-stage image. Run migrations once, validate the seed, then start the ASGI host. Check readiness, actual MCP discovery, streaming through the proxy, token isolation and one order after deployment. Keep a previous image and backwards-compatible schema for rollback. Verify provider quotas and availability through 31 January.

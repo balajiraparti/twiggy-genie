@@ -1,0 +1,31 @@
+{
+ "finished": "2026-12-27 12:15 UTC",
+ "server": "http://127.0.0.1:8011",
+ "cases": 3,
+ "expectation": 3,
+ "expectation_exercised": 2,
+ "success": 3,
+ "violations": {},
+ "no_match_in_catalogue": 1,
+ "distinct_prompts": 1,
+ "mean_tool_calls": 3.33,
+ "mean_model_calls": 4.0,
+ "mean_background_calls": 2.0,
+ "model_outcomes": {
+  "openai/gpt-oss-120b ok": 1,
+  "openai/gpt-oss-120b 429": 2,
+  "gemini-3.1-flash-lite ok": 1,
+  "gemini-3.1-flash-lite unavailable": 3,
+  "openrouter/free ok": 4,
+  "openrouter/free unavailable": 2,
+  "nvidia/nemotron-3.5-super-vl-120b-a12b ok": 5
+ },
+ "message_ms_mean": 14481,
+ "message_ms_p95": 19998,
+ "first_progress_ms_mean": 30,
+ "action_ms_p95": 301,
+ "cost_usd_total": null,
+ "cost_usd_mean": null,
+ "cost_usd_priced": 0.000792,
+ "unpriced_calls": 5
+}

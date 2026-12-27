@@ -181,6 +181,12 @@ def test_offers(client):
     send(c, a, CART, operation="clear")
     add(c, a, constraints={"max_total": 300})
     assert add(c, a, expected=422)["code"] == "TOTAL_EXCEEDED"
+    # Price limits belong to the cart they were given for. Allergens carry over.
+    add(c, a, operation="set", quantity=1, constraints={"exclude_allergens": ["dairy"]})
+    replace = send(c, a, CART, dish_id="D0001", expected=409)
+    fresh = dict(operation="replace_restaurant", dish_id="D0001", quantity=1, offer_id=replace["offer_id"])
+    rules = send(c, a, CART, **fresh)["constraints"]
+    assert "max_total" not in rules and rules["exclude_allergens"] == ["dairy"]
 
 
 def test_review_race(client):
@@ -394,3 +400,28 @@ def test_reconnect(client, isolated):
         client.get(ORD + "/" + receipt["order_id"], headers=a).json()["status"]
         == "PLACED"
     )
+
+
+def test_additional_items_are_all_or_nothing(client):
+    h = token(client, budget=5000)
+
+    def add(extra, **kwargs):
+        body = {"operation": "add", "dish_id": "D0452", "additional_items": extra}
+        return client.post("/api/cart/items", headers=h, json={**body, **kwargs})
+
+    # Another restaurant, an unknown dish and an unsafe dish each leave the cart empty.
+    assert add([{"dish_id": "D0001"}]).json()["code"] == "MIXED_RESTAURANTS"
+    assert add([{"dish_id": "D9999"}]).status_code == 404
+    menu = client.get("/api/restaurants/R019/menu", headers=h).json()["dishes"]["items"]
+    allowed = {d["dish_id"] for d in menu}
+    with connect() as db:
+        blocked = db.execute(
+            "select id from twiggy.dishes where restaurant_id='R019' and not id=any(%s) limit 1",
+            (sorted(allowed),),
+        ).fetchone()["id"]
+    assert add([{"dish_id": blocked}]).status_code == 422
+    assert client.get("/api/cart", headers=h).json()["lines"] == []
+
+    cart = add([{"dish_id": "D0455", "quantity": 2}]).json()
+    assert {x["dish_id"]: x["quantity"] for x in cart["lines"]} == {"D0452": 1, "D0455": 2}
+    assert add([{"dish_id": "D0455"}], operation="set", quantity=1).status_code == 422

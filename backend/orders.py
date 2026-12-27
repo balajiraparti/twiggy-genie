@@ -1,4 +1,5 @@
 import secrets
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Annotated
 from uuid import UUID
@@ -43,6 +44,75 @@ def project(row, now):
         timeline=events,
         cancelled_at=row["cancelled_at"],
     )
+
+
+TASTE_ORDERS = 100  # The most recent delivered orders that count towards favourites.
+
+
+def delivered(user, limit, last=None):
+    """The owner's delivered orders, newest first. Status follows from the two stored times."""
+    args = [user.id, STATES[-1][0]]
+    query = """select o.id,o.placed_at,o.restaurant_id,o.receipt,r.cuisine from twiggy.orders o
+        join twiggy.restaurants r on r.id=o.restaurant_id
+        where o.owner_id=%s and o.cancelled_at is null
+        and o.placed_at<=clock_timestamp()-%s*interval '1 second'"""
+    if last:
+        query += " and (o.placed_at,o.id)<(%s,%s)"
+        args += last
+    return user.db.execute(
+        query + " order by o.placed_at desc,o.id desc limit %s", (*args, limit)
+    ).fetchall()
+
+
+def past(row):
+    """What shows the diner's taste. No destination, profile revision or cart fields."""
+    receipt = row["receipt"]
+    return dict(
+        order_id=str(row["id"]),
+        placed_at=row["placed_at"],
+        delivered_at=row["placed_at"] + timedelta(seconds=STATES[-1][0]),
+        restaurant_id=row["restaurant_id"],
+        restaurant_name=receipt["restaurant_name"],
+        cuisine=row["cuisine"],
+        total=receipt["total"],
+        lines=receipt["lines"],
+    )
+
+
+def favourites(rows):
+    """Count how many orders each dish, restaurant and cuisine appears in."""
+    counts = [Counter(), Counter(), Counter()]
+    for row in rows:
+        receipt = row["receipt"]
+        counts[0].update({line["name"] for line in receipt["lines"]})
+        counts[1][receipt["restaurant_name"]] += 1
+        counts[2][row["cuisine"]] += 1
+    top = [
+        [
+            dict(name=name, orders=n)
+            for name, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:5]
+        ]
+        for c in counts
+    ]
+    return dict(
+        orders_counted=len(rows), dishes=top[0], restaurants=top[1], cuisines=top[2]
+    )
+
+
+def delivered_history(user, f):
+    def key(x):
+        return [-int(x["placed_at"].timestamp() * 1000000), -UUID(x["order_id"]).int]
+
+    def fetch(last):
+        if last:
+            last = [
+                datetime.fromtimestamp(-last[0] / 1000000, tz=user.now().tzinfo),
+                UUID(int=-last[1]),
+            ]
+        return [past(r) for r in delivered(user, f.limit + 1, last)]
+
+    result = page(user, f, "delivered", fetch, key)
+    return dict(result, favourites=favourites(delivered(user, TASTE_ORDERS)))
 
 
 def terms(user):

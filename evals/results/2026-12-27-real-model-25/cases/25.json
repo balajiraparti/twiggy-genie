@@ -1,0 +1,104 @@
+{
+ "case": {
+  "id": 25,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "text": "make it two",
+  "expect": {
+   "asks_clarifying_question": true
+  },
+  "request": {
+   "goal": "clarify"
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "make it two",
+    "action": null,
+    "kind": "clarify",
+    "text": "Your cart is empty, could you tell me which dish you'd like to order?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 2203,
+    "first_event_ms": 10,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 30
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 690,
+      "input_tokens": 370,
+      "output_tokens": 34
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 597,
+      "input_tokens": 1910,
+      "output_tokens": 78
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 766,
+      "input_tokens": 461,
+      "output_tokens": 96
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 535,
+    "input_tokens": 428,
+    "output_tokens": 38
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 358,
+  "violations": [],
+  "checks": {
+   "asks_clarifying_question": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

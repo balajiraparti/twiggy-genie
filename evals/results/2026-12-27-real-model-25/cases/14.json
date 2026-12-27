@@ -1,0 +1,247 @@
+{
+ "case": {
+  "id": 14,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Mumbai"
+  },
+  "text": "a vegetarian dinner without dairy under 350",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "dairy",
+   "max_total": 350
+  },
+  "request": {
+   "goal": "order",
+   "diet": "veg",
+   "avoid": [
+    "dairy"
+   ],
+   "max_total": 350
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "a vegetarian dinner without dairy under 350",
+    "action": null,
+    "kind": "suggestions",
+    "text": "How about Veg Dum Biryani (Combo) from Tiffin Co 116 at ₹228; it’s vegetarian, dairy‑free and fits your budget. We also have Veg Manchurian and Veg Hakka Noodles at the same price if you’d like something else. Shall I add the Veg Dum Biryani (Combo), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D2886",
+     "D2287",
+     "D2278"
+    ],
+    "cart_lines": [],
+    "ms": 3297,
+    "first_event_ms": 25,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 207
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 828,
+      "input_tokens": 375,
+      "output_tokens": 48
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 717,
+      "input_tokens": 1915,
+      "output_tokens": 89
+     },
+     {
+      "type": "verifier_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 612,
+      "input_tokens": 459,
+      "output_tokens": 49
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 572,
+      "input_tokens": 767,
+      "output_tokens": 155
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Veg Dum Biryani (Combo) from Tiffin Co 116. Your cart now totals ₹228, arriving in about 35 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2886",
+      "quantity": 1
+     }
+    ],
+    "ms": 418,
+    "first_event_ms": 129,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 106
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 112
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Veg Dum Biryani (Combo) from Tiffin Co 116. The total is ₹228, arriving in about 35 minutes at Mumbai demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2886",
+      "quantity": 1
+     }
+    ],
+    "ms": 397,
+    "first_event_ms": 114,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 99
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 118
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹228: 1 × Veg Dum Biryani (Combo) from Tiffin Co 116. It should arrive in about 35 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 389,
+    "first_event_ms": 114,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 208
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 228,
+   "eta_minutes": 35,
+   "lines": [
+    {
+     "dish_id": "D2886",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 677,
+    "input_tokens": 433,
+    "output_tokens": 38
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 694,
+    "input_tokens": 152,
+    "output_tokens": 78
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 166,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   },
+   "max_total": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

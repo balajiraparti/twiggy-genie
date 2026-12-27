@@ -1,0 +1,199 @@
+{
+ "case": {
+  "id": "X2",
+  "why": "No supplied profile is eggetarian.",
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "text": "egg fried rice please",
+  "expect": {
+   "diet_ok": true,
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "egg fried rice",
+   "diet": "eggetarian"
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "egg fried rice please",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I recommend the Egg Fried Rice from Dosa Junction 51 at ₹286—it’s a tasty choice and arrives in about 22 minutes. Sweet House 27 offers it for ₹184 and Royal Point 3 for ₹277 if you’d like a cheaper or different option. Shall I add the Egg Fried Rice, or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1252",
+     "D0654",
+     "D0056"
+    ],
+    "cart_lines": [],
+    "ms": 2590,
+    "first_event_ms": 23,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 160
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 599,
+      "input_tokens": 371,
+      "output_tokens": 28
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 600,
+      "input_tokens": 1911,
+      "output_tokens": 56
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 821,
+      "input_tokens": 697,
+      "output_tokens": 121
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Egg Fried Rice from Dosa Junction 51. The total is ₹286, arriving in about 22 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1252",
+      "quantity": 1
+     }
+    ],
+    "ms": 348,
+    "first_event_ms": 120,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 47
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 52
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 47
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹286: 1 × Egg Fried Rice from Dosa Junction 51. It should arrive in about 22 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 139,
+    "first_event_ms": 88,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 75
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 286,
+   "eta_minutes": 22,
+   "lines": [
+    {
+     "dish_id": "D1252",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 426,
+    "input_tokens": 429,
+    "output_tokens": 36
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 747,
+    "input_tokens": 147,
+    "output_tokens": 54
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 16,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

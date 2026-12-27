@@ -1,0 +1,248 @@
+{
+ "case": {
+  "id": 16,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Hyderabad"
+  },
+  "text": "jain food, gluten free",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "gluten"
+  },
+  "request": {
+   "goal": "order",
+   "diet": "jain",
+   "avoid": [
+    "gluten"
+   ]
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "jain food, gluten free",
+    "action": null,
+    "kind": "suggestions",
+    "text": "The Millet Khichdi from Spice House 94 is a gentle, Jain‑friendly, gluten‑free meal at ₹322. If you’d like, you could also try the Quinoa Salad or Idli Sambar, but the Khichdi is the best match. Shall I add the Millet Khichdi, or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D2329",
+     "D2342",
+     "D1438"
+    ],
+    "cart_lines": [],
+    "ms": 3875,
+    "first_event_ms": 24,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 174
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 905,
+      "input_tokens": 373,
+      "output_tokens": 40
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 817,
+      "input_tokens": 1913,
+      "output_tokens": 63
+     },
+     {
+      "type": "verifier_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 746,
+      "input_tokens": 458,
+      "output_tokens": 70
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 908,
+      "input_tokens": 739,
+      "output_tokens": 116
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Millet Khichdi from Spice House 94. Your cart now totals ₹322, arriving in about 42 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2329",
+      "quantity": 1
+     }
+    ],
+    "ms": 398,
+    "first_event_ms": 129,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 83
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 116
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Millet Khichdi from Spice House 94. The total is ₹322, arriving in about 42 minutes at Hyderabad demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2329",
+      "quantity": 1
+     }
+    ],
+    "ms": 383,
+    "first_event_ms": 118,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 100
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 122
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹322: 1 × Millet Khichdi from Spice House 94. It should arrive in about 42 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 410,
+    "first_event_ms": 110,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 234
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 322,
+   "eta_minutes": 42,
+   "lines": [
+    {
+     "dish_id": "D2329",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "gemini-3.1-flash-lite",
+    "outcome": "ok",
+    "provider": "gemini",
+    "duration_ms": 1235,
+    "input_tokens": 80,
+    "output_tokens": 166
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "429",
+    "provider": "groq",
+    "duration_ms": 401
+   },
+   {
+    "type": "model",
+    "model": "gemini-3.1-flash-lite",
+    "outcome": "ok",
+    "provider": "gemini",
+    "duration_ms": 5421,
+    "input_tokens": 356,
+    "output_tokens": 113
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 127,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

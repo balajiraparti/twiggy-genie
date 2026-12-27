@@ -1,0 +1,206 @@
+{
+ "case": {
+  "id": "X2",
+  "why": "No supplied profile is eggetarian.",
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "text": "egg fried rice please",
+  "expect": {
+   "diet_ok": true,
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "egg fried rice",
+   "diet": "eggetarian"
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "egg fried rice please",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I recommend the Egg Fried Rice from Dosa Junction 51 for ₹286, as it is a highly rated choice that arrives in about 22 minutes. You can also get it from Sweet House 27 for ₹184 or Royal Point 3 for ₹277. Shall I add the Egg Fried Rice, or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1252",
+     "D0654",
+     "D0056"
+    ],
+    "cart_lines": [],
+    "ms": 6629,
+    "first_event_ms": 20,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 76
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "429",
+      "duration_ms": 416
+     },
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1457,
+      "input_tokens": 307,
+      "output_tokens": 130
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1538,
+      "input_tokens": 1908,
+      "output_tokens": 149
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 2854,
+      "input_tokens": 672,
+      "output_tokens": 203
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Egg Fried Rice from Dosa Junction 51. The total is ₹286, arriving in about 22 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1252",
+      "quantity": 1
+     }
+    ],
+    "ms": 206,
+    "first_event_ms": 98,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 31
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 46
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 49
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹286: 1 × Egg Fried Rice from Dosa Junction 51. It should arrive in about 22 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 169,
+    "first_event_ms": 154,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 104
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 286,
+   "eta_minutes": 22,
+   "lines": [
+    {
+     "dish_id": "D1252",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openrouter/free",
+    "outcome": "ok",
+    "provider": "openrouter",
+    "duration_ms": 3276,
+    "input_tokens": 158,
+    "output_tokens": 105
+   },
+   {
+    "type": "model",
+    "model": "openrouter/free",
+    "outcome": "ok",
+    "provider": "openrouter",
+    "duration_ms": 7856,
+    "input_tokens": 387,
+    "output_tokens": 604
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 16,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

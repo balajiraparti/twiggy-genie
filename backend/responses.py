@@ -152,6 +152,42 @@ class Committed(Receipt):
     request_id: str
 
 
+class PastLine(BaseModel):
+    dish_id: str
+    name: str
+    quantity: int
+    unit_price: int
+    veg_type: str
+    spice_level: int
+
+
+class PastOrder(BaseModel):
+    order_id: str
+    placed_at: datetime
+    delivered_at: datetime
+    restaurant_id: str
+    restaurant_name: str
+    cuisine: str
+    total: int
+    lines: list[PastLine]
+
+
+class Favourite(BaseModel):
+    name: str
+    orders: int
+
+
+class Favourites(BaseModel):
+    orders_counted: int
+    dishes: list[Favourite]
+    restaurants: list[Favourite]
+    cuisines: list[Favourite]
+
+
+class OrderHistory(Page[PastOrder]):
+    favourites: Favourites
+
+
 class Operation(BaseModel):
     action: str
     updated_at: datetime

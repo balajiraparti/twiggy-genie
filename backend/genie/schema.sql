@@ -17,13 +17,14 @@ CREATE TABLE twiggy.turns (
 CREATE INDEX turns_ordered ON twiggy.turns(owner_id,conversation_id,seq DESC);
 CREATE UNIQUE INDEX one_active_genie ON twiggy.turns(owner_id) WHERE status='RUNNING';
 CREATE TABLE twiggy.memory_settings (
- owner_id uuid PRIMARY KEY REFERENCES twiggy.accounts, enabled boolean NOT NULL DEFAULT false,
+ owner_id uuid PRIMARY KEY REFERENCES twiggy.accounts, enabled boolean NOT NULL DEFAULT true,
  generation bigint NOT NULL DEFAULT 0
 );
 CREATE TABLE twiggy.preference_facts (
  owner_id uuid NOT NULL, conversation_id uuid NOT NULL, turn_id text NOT NULL, scope text NOT NULL,
  attribute text NOT NULL, value text NOT NULL, revision bigint NOT NULL DEFAULT 1,
  confirmed_at timestamptz NOT NULL DEFAULT clock_timestamp(), expires_at timestamptz NOT NULL,
+ polarity text NOT NULL DEFAULT 'like' CHECK(polarity IN ('like','dislike')), statement text,
  model text NOT NULL, features real[] NOT NULL CHECK(cardinality(features)=24),
  PRIMARY KEY(owner_id,scope,attribute),
  FOREIGN KEY(owner_id,conversation_id,turn_id) REFERENCES twiggy.turns ON DELETE CASCADE

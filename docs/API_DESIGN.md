@@ -138,6 +138,7 @@ REST adapters below are internal, authenticated service interfaces. Require a tr
 | add_to_cart · cart:write | POST /api/cart/items | operation?, dish_id?, quantity?, replacement_dish_id?, expected_version?, request_id?, constraints?, offer_id? | Cart. Recheck profile, allergens, availability, restaurant, whole total and ETA |
 | preview_order · orders:preview | POST /api/orders/preview | expected_version?, request_id? | Review with five-minute validity. Empty or blocked cart cannot issue a valid ID |
 | place_order · orders:place | POST /api/orders | confirmation_id, request_id? | Receipt or SECOND_CONFIRMATION_REQUIRED challenge. Reject missing, stale, foreign, expired or consumed ID |
+| get_order_history · orders:read | MCP only | limit?, cursor? | Owner's delivered orders and favourites. Read only |
 | track_order · orders:read | GET /api/orders/{id} | order_id | Tracking. Owner only |
 | cancel_order · orders:cancel | POST /api/orders/{id}/cancel | order_id, request_id? | order_id, status CANCELLED, cancelled_at. Repeat returns same cancellation. TOO_LATE at PREPARING or later |
 

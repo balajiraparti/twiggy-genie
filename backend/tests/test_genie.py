@@ -11,6 +11,11 @@ from backend.genie import learning, memory, providers
 def app(client, monkeypatch):
     monkeypatch.setenv("ENABLE_GENIE", "true")
     monkeypatch.setenv("GENIE_PROVIDERS", "groq")
+
+    async def allowed(*args):
+        return providers.safety.Verdict(category="ordering")
+
+    monkeypatch.setattr(providers, "judge", allowed)
     # Script the external model boundary only. The real graph, worker, MCP and SQL run.
     answers = {
         "find spicy rice under 300": {
@@ -47,6 +52,8 @@ def app(client, monkeypatch):
         "more": "more",
         "new search": "reset",
         "prior baskets": "cart_history",
+        "same again": "reorder",
+        "rice for two": {"intent": "search", "query": "schezwan fried rice", "quantity": 2},
     }
     tastes = {
         "remember spicy rice": ("any", "spicy rice"),
@@ -118,8 +125,10 @@ def test_purchase(app):
     ask("new search")
     assert ask("menu R019")["kind"] == "suggestions"
     assert ask("add D0452")["kind"] == "cart"
-    assert ask("make it two")["kind"] == "budget"
-    assert ask("yes")["cart"]["lines"][0]["quantity"] == 2
+    # The budget is firm. Past it, Genie shows the sum and changes nothing.
+    over = ask("make it two")
+    assert over["kind"] == "clarify" and "₹500 budget" in over["text"], over["text"]
+    assert ask("yes")["kind"] == "clarify"
     assert ask("preview")["kind"] == "preview"
     assert ask("no")["kind"] == "declined"
     assert ask("yes")["kind"] == "clarify"
@@ -597,3 +606,56 @@ def test_order_learning_requires_two_fulfilled_receipts(app, monkeypatch):
             break
         time.sleep(0.04)
     assert [f["value"] for f in facts] == ["Chinese"]
+
+
+def lines(c, h):
+    return {
+        x["dish_id"]: x["quantity"]
+        for x in c.get("/api/cart", headers=h).json()["lines"]
+    }
+
+
+def test_same_again_repeats_every_dish_as_one_change(app):
+    h = user(app, 600)
+    cid = start(app, h)
+    meal = {"D0452": 1, "D0455": 1}
+    for dish in meal:
+        say(app, h, cid, {"type": "edit", "operation": "add", "dish_id": dish})
+    say(app, h, cid, "preview")
+    assert say(app, h, cid, "yes")["kind"] == "receipt"
+
+    assert say(app, h, cid, "same again")["kind"] == "cart"
+    assert lines(app, h) == meal
+
+    # A repeat over budget changes nothing and says why.
+    refused = say(app, h, cid, "same again")
+    assert "budget" in refused["text"] and lines(app, h) == meal
+
+
+def test_stated_portions_survive_the_choice(app):
+    h = user(app, 3000)
+    cid = start(app, h)
+    found = say(app, h, cid, "rice for two")
+    dish = found["suggestions"][0]["dish_id"]
+    say(app, h, cid, {"type": "edit", "operation": "add", "dish_id": dish})
+    assert lines(app, h) == {dish: 2}
+    # Portions belong to that request only.
+    say(app, h, cid, {"type": "edit", "operation": "add", "dish_id": dish})
+    assert lines(app, h) == {dish: 3}
+
+
+def test_dish_names_are_not_private_details():
+    for text in ("add Vada Pav", "one Bhel Puri please", "order from Sweet Kitchen 36"):
+        assert providers.local_input(text, {}) is None
+    for text in ("my friend is Priya Sharma", "I am Rahul Verma, get me rice"):
+        assert providers.local_input(text, {}) == "private"
+
+
+def test_provider_token_usage():
+    assert providers.token_usage(
+        {"usage": {"prompt_tokens": 9, "completion_tokens": 4}}
+    ) == {"input_tokens": 9, "output_tokens": 4}
+    assert providers.token_usage(
+        {"usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 3, "thoughtsTokenCount": 2}}
+    ) == {"input_tokens": 9, "output_tokens": 5}
+    assert providers.token_usage({}) == {}

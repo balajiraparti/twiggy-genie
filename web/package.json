@@ -3,10 +3,9 @@
   "version": "1.0.0",
   "scripts": {
     "test": "playwright test",
+    "test:e2e": "playwright test --config playwright.e2e.config.ts",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "predev": "node seed.mjs",
-    "prebuild": "node seed.mjs"
+    "build": "tsc --noEmit && vite build"
   },
   "type": "module",
   "dependencies": {

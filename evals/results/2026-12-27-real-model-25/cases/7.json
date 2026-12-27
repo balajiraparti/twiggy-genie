@@ -1,0 +1,247 @@
+{
+ "case": {
+  "id": 7,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Bengaluru"
+  },
+  "text": "a vegetarian dinner without dairy under 350",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "dairy",
+   "max_total": 350
+  },
+  "request": {
+   "goal": "order",
+   "diet": "veg",
+   "avoid": [
+    "dairy"
+   ],
+   "max_total": 350
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "a vegetarian dinner without dairy under 350",
+    "action": null,
+    "kind": "suggestions",
+    "text": "Chole Bhature (Combo) from Grill Co 43 fits your vegetarian, dairy‑free request at just ₹286. It’s a popular choice and should arrive in about 34 minutes. Shall I add the Chole Bhature (Combo), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1066",
+     "D1051",
+     "D0011"
+    ],
+    "cart_lines": [],
+    "ms": 3610,
+    "first_event_ms": 22,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 180
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 815,
+      "input_tokens": 375,
+      "output_tokens": 48
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 716,
+      "input_tokens": 1915,
+      "output_tokens": 78
+     },
+     {
+      "type": "verifier_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 746,
+      "input_tokens": 460,
+      "output_tokens": 96
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 812,
+      "input_tokens": 750,
+      "output_tokens": 77
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Chole Bhature (Combo) from Grill Co 43. Your cart now totals ₹286, arriving in about 34 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1066",
+      "quantity": 1
+     }
+    ],
+    "ms": 377,
+    "first_event_ms": 135,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 95
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 91
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Chole Bhature (Combo) from Grill Co 43. The total is ₹286, arriving in about 34 minutes at Bengaluru demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1066",
+      "quantity": 1
+     }
+    ],
+    "ms": 410,
+    "first_event_ms": 112,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 94
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 140
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹286: 1 × Chole Bhature (Combo) from Grill Co 43. It should arrive in about 34 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 416,
+    "first_event_ms": 113,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 243
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 286,
+   "eta_minutes": 34,
+   "lines": [
+    {
+     "dish_id": "D1066",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 688,
+    "input_tokens": 433,
+    "output_tokens": 38
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 698,
+    "input_tokens": 152,
+    "output_tokens": 58
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 169,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   },
+   "max_total": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

@@ -1,0 +1,200 @@
+{
+ "case": {
+  "id": 9,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi"
+  },
+  "text": "jain food, gluten free",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "gluten"
+  },
+  "request": {
+   "goal": "order",
+   "diet": "jain",
+   "avoid": [
+    "gluten"
+   ]
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "jain food, gluten free",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I have found the Millet Khichdi (Special) from Tadka Co 57 for ₹270, which is very mild and fits your needs well. I can also order the Quinoa Salad (Large) from Tadka Co 57 for ₹338 or Jeera Rice (Large) from Spice Junction 105 for ₹228. Shall I add the Millet Khichdi (Special), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1407",
+     "D1413",
+     "D2623"
+    ],
+    "cart_lines": [],
+    "ms": 59934,
+    "first_event_ms": 6459,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 5603
+     }
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "429",
+      "duration_ms": 650
+     },
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "unavailable",
+      "duration_ms": 7111
+     },
+     {
+      "type": "screen_model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "unavailable",
+      "duration_ms": 1812
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "429",
+      "duration_ms": 1128
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1742,
+      "input_tokens": 665,
+      "output_tokens": 220
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Millet Khichdi (Special) from Tadka Co 57. Your cart now totals ₹270, arriving in about 31 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1407",
+      "quantity": 1
+     }
+    ],
+    "ms": 16490,
+    "first_event_ms": 4466,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 1851
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 2976
+     }
+    ],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Millet Khichdi (Special) from Tadka Co 57. The total is ₹270, arriving in about 31 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1407",
+      "quantity": 1
+     }
+    ],
+    "ms": 16539,
+    "first_event_ms": 4972,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 2523
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 3453
+     }
+    ],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹270: 1 × Millet Khichdi (Special) from Tadka Co 57. It should arrive in about 31 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 29808,
+    "first_event_ms": 4789,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 4313
+     }
+    ],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 270,
+   "eta_minutes": 31,
+   "lines": [
+    {
+     "dish_id": "D1407",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 82,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

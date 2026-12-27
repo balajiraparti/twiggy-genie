@@ -1,0 +1,105 @@
+{
+ "case": {
+  "id": 15,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "text": "chicken biryani for two",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "chicken biryani",
+   "quantity": 2
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "chicken biryani for two",
+    "action": null,
+    "kind": "no_matches",
+    "text": "No open restaurant in Delhi serves Chicken Biryani right now, so I haven't picked anything else for you. What would you like instead?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 11913,
+    "first_event_ms": 12,
+    "tools": [],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "ok",
+      "duration_ms": 1614,
+      "input_tokens": 331,
+      "output_tokens": 62
+     },
+     {
+      "type": "model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "unavailable",
+      "duration_ms": 7009
+     },
+     {
+      "type": "model",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "outcome": "ok",
+      "duration_ms": 3128,
+      "input_tokens": 1964,
+      "output_tokens": 202
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "gemini-3.1-flash-lite",
+    "outcome": "unavailable",
+    "provider": "gemini",
+    "duration_ms": 25183
+   },
+   {
+    "type": "model",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "outcome": "ok",
+    "provider": "nvidia",
+    "duration_ms": 1927,
+    "input_tokens": 390,
+    "output_tokens": 150
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": false,
+  "success": true,
+  "available": 0,
+  "violations": [],
+  "checks": {
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": false
+   }
+  }
+ }
+}

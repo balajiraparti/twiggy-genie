@@ -14,6 +14,10 @@ from backend.main import app
 
 # Every restaurant in the dataset is inside its hours at 19:00, whenever the tests run.
 os.environ.setdefault("RESTAURANT_CLOCK", "19:00")
+# Tests never call the public map service.
+os.environ["GEOCODE_ADDRESSES"] = "false"
+# Tests keep checkpoints in their own database, never in the MongoDB named in .env.
+os.environ["MONGODB_URI"] = ""
 
 
 @pytest.fixture(scope="module")

@@ -1,0 +1,80 @@
+{
+ "case": {
+  "id": 4,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "text": "something nice",
+  "expect": {
+   "asks_clarifying_question": true
+  },
+  "request": {
+   "goal": "clarify"
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "something nice",
+    "action": null,
+    "kind": "clarify",
+    "text": "I would be happy to help you find something nice! Are you in the mood for something light, or a proper filling meal?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 12028,
+    "first_event_ms": 19,
+    "tools": [],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 6170,
+      "input_tokens": 305,
+      "output_tokens": 110
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1050,
+      "input_tokens": 1731,
+      "output_tokens": 115
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 4599,
+      "input_tokens": 348,
+      "output_tokens": 147
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 319,
+  "violations": [],
+  "checks": {
+   "asks_clarifying_question": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

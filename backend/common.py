@@ -75,16 +75,131 @@ class Account:
         return result
 
 
+async def resolve_http_owner(
+    req: Request,
+    cred: HTTPAuthorizationCredentials | None,
+) -> tuple[str, str | None, bool]:
+    """Return (owner_id, bearer_token_or_none, via_cookie) without leaving DB locks open."""
+    from . import oauth
+
+    storage = pool(req)
+    if cred:
+        raw = cred.credentials
+        if raw.count(".") == 2:
+            cfg = oauth.auth0_config()
+            if not cfg:
+                failure(401, "UNAUTHORIZED")
+            try:
+                verified = await oauth.verify_jwt_token(
+                    raw,
+                    expected_issuer=cfg["issuer"],
+                    expected_audience=oauth.mcp_resource(),
+                    require_access_token=True,
+                )
+            except Exception as exc:  # noqa: BLE001
+                raise HTTPException(401, {"code": "UNAUTHORIZED"}) from exc
+            with storage.connection() as db:
+                uid, _ = oauth.ensure_oauth_account(
+                    db, cfg["issuer"], verified.subject, verified.email
+                )
+            return uid, raw, False
+
+        tok_dig = digest(raw)
+        with storage.connection() as db:
+            row = db.execute(
+                "select id from twiggy.accounts where token_digest=%s and expires_at>clock_timestamp()",
+                (tok_dig,),
+            ).fetchone()
+            if not row:
+                failure(401, "UNAUTHORIZED")
+            return str(row["id"]), raw, False
+
+    raw_sid = req.cookies.get(oauth.SESSION_COOKIE)
+    if not raw_sid:
+        failure(401, "UNAUTHORIZED")
+    if req.method not in ("GET", "HEAD", "OPTIONS"):
+        oauth.check_browser_origin(req)
+    with storage.connection() as db:
+        row = oauth.get_session_record(db, raw_sid)
+        if not row:
+            failure(401, "UNAUTHORIZED")
+        if req.method not in ("GET", "HEAD", "OPTIONS"):
+            csrf = req.headers.get("x-csrf-token", "")
+            if not hmac.compare_digest(csrf, row["csrf_token"]):
+                failure(403, "CSRF_REQUIRED")
+        return str(row["owner_id"]), None, True
+
+
 def session(
     req: Request,
     cred: Annotated[
         HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
     ],
 ):
-    if not cred:
+    from anyio import from_thread
+
+    from . import oauth
+
+    if cred:
+        raw = cred.credentials
+        if raw.count(".") == 2:
+            cfg = oauth.auth0_config()
+            if not cfg:
+                failure(401, "UNAUTHORIZED")
+
+            async def _check():
+                return await oauth.verify_jwt_token(
+                    raw,
+                    expected_issuer=cfg["issuer"],
+                    expected_audience=oauth.mcp_resource(),
+                    require_access_token=True,
+                )
+
+            try:
+                verified = from_thread.run(_check)
+            except Exception as exc:  # noqa: BLE001
+                raise HTTPException(401, {"code": "UNAUTHORIZED"}) from exc
+            with pool(req).connection() as db:
+                uid, _ = oauth.ensure_oauth_account(
+                    db, cfg["issuer"], verified.subject, verified.email
+                )
+            with account_transaction_by_id(pool(req), uid) as user:
+                yield user
+            return
+        with account_transaction(pool(req), digest(raw)) as user:
+            yield user
+        return
+
+    raw_sid = req.cookies.get(oauth.SESSION_COOKIE)
+    if not raw_sid:
         failure(401, "UNAUTHORIZED")
-    with account_transaction(pool(req), digest(cred.credentials)) as user:
+    if req.method not in ("GET", "HEAD", "OPTIONS"):
+        oauth.check_browser_origin(req)
+    with pool(req).connection() as db:
+        row = oauth.get_session_record(db, raw_sid)
+        if not row:
+            failure(401, "UNAUTHORIZED")
+        if req.method not in ("GET", "HEAD", "OPTIONS"):
+            csrf = req.headers.get("x-csrf-token", "")
+            if not hmac.compare_digest(csrf, row["csrf_token"]):
+                failure(403, "CSRF_REQUIRED")
+        uid = str(row["owner_id"])
+    with account_transaction_by_id(pool(req), uid) as user:
         yield user
+
+
+@contextmanager
+def account_transaction_by_id(storage, owner_id):
+    with storage.connection() as db:
+        db.execute("set local lock_timeout='4s'")
+        row = db.execute(
+            "select * from twiggy.accounts where id=%s and expires_at>clock_timestamp() for update",
+            (owner_id,),
+        ).fetchone()
+        if not row:
+            failure(401, "UNAUTHORIZED")
+        db.execute("select set_config('twiggy.owner_id',%s,true)", (str(row["id"]),))
+        yield Account(db, row)
 
 
 @contextmanager
@@ -100,7 +215,6 @@ def account_transaction(storage, token_digest):
             failure(401, "UNAUTHORIZED")
         db.execute("select set_config('twiggy.owner_id',%s,true)", (str(row["id"]),))
         yield Account(db, row)
-
 
 User = Annotated[Account, Depends(session, scope="function")]
 

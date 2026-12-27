@@ -1,0 +1,45 @@
+.composer .request .voice {
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  margin-right: 6px;
+  border-radius: 50%;
+  border-color: var(--leaf);
+  background: var(--mint);
+  color: var(--leaf);
+}
+.voice svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.voice .wave {
+  stroke: var(--mango);
+  stroke-width: 2.2;
+}
+.composer .request .voice.listening {
+  background: var(--mango);
+  border-color: var(--mango);
+  color: var(--ink);
+  animation: voice-pulse 1.4s ease-out infinite;
+}
+.voice.listening .wave {
+  stroke: var(--ink);
+}
+@keyframes voice-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 181 61 / 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(255 181 61 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer .request .voice.listening {
+    animation: none;
+  }
+}

@@ -1,0 +1,25 @@
+# Vercel CLI uploads the working folder. Keep secrets and local tooling out.
+.env
+.env.*
+!.env.example
+.git
+.github
+.drafts
+.claude
+*.pem
+*.key
+*.log
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+web/dist
+web/test-results
+web/playwright-report
+stitch_twiggy_genie_curry_leaf_mango
+/twiggy
+/src
+docs
+*.ipynb
+*.drawio

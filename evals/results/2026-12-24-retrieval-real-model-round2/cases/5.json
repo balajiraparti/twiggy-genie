@@ -1,0 +1,99 @@
+{
+ "case": {
+  "id": 5,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 400
+  },
+  "text": "order 10 paneer biryanis for the office",
+  "expect": {
+   "asks_again_above_2000": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "paneer biryani",
+   "quantity": 10
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "order 10 paneer biryanis for the office",
+    "action": null,
+    "kind": "no_matches",
+    "text": "I couldn't find Paneer Biryani that fits your diet and allergens nearby. What else would you like?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 10990,
+    "first_event_ms": 25,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 92
+     },
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 140
+     }
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1209,
+      "input_tokens": 315,
+      "output_tokens": 127
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1434,
+      "input_tokens": 1741,
+      "output_tokens": 139
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "unavailable",
+      "duration_ms": 7011
+     },
+     {
+      "type": "reply_model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "429",
+      "duration_ms": 823
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": false,
+  "success": true,
+  "available": 0,
+  "violations": [],
+  "checks": {
+   "asks_again_above_2000": {
+    "passed": true,
+    "exercised": false
+   }
+  }
+ }
+}

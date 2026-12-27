@@ -9,6 +9,8 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 NAMES = {
+    "get_profile",
+    "save_profile",
     "search_restaurants",
     "get_menu",
     "add_to_cart",
@@ -17,6 +19,7 @@ NAMES = {
     "place_order",
     "track_order",
     "cancel_order",
+    "get_order_history",
 }
 
 
@@ -39,7 +42,7 @@ async def diner(origin, **overrides):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools = (await session.list_tools()).tools
-                assert {t.name for t in tools} == NAMES and len(tools) == 8
+                assert {t.name for t in tools} == NAMES and len(tools) == 11
                 assert all(
                     t.inputSchema["type"] == "object" and t.outputSchema for t in tools
                 )
@@ -91,7 +94,7 @@ async def smoke(origin):
         assert rest == await call(alice, "view_cart") and rest["total"] == 286
         assert (await call(bob, "view_cart"))["total"] == 0
         print(
-            "Two users, eight tools, menus, allergen block and shared REST cart verified"
+            "Two users, menus, allergen block and shared REST cart verified"
         )
         preview = await call(
             alice,

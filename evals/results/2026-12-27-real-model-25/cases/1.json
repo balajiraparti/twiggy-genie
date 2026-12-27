@@ -1,0 +1,224 @@
+{
+ "case": {
+  "id": 1,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "peanut",
+   "max_total": 300,
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "diet": "veg",
+   "avoid": [
+    "peanut"
+   ],
+   "min_spice": 4,
+   "max_total": 300,
+   "max_eta": 30
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I looked for something vegetarian, spicy, ₹299 or less, within 30 minutes, without peanut. My pick is Mysore Masala Dosa (Regular) from Sweet Corner 85 (₹272, spicy, about 19 min). There's also Kadai Paneer (Regular) from Tadka Cafe 73 for ₹272 and Chole Bhature (Special) from Dosa Junction 97 for ₹286. Shall I add the Mysore Masala Dosa (Regular), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D2114",
+     "D1815",
+     "D2421"
+    ],
+    "cart_lines": [],
+    "ms": 3407,
+    "first_event_ms": 51,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 126
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 936,
+      "input_tokens": 386,
+      "output_tokens": 40
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 557,
+      "input_tokens": 1926,
+      "output_tokens": 169
+     },
+     {
+      "type": "verifier_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 662,
+      "input_tokens": 477,
+      "output_tokens": 117
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 605,
+      "input_tokens": 789,
+      "output_tokens": 93
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Mysore Masala Dosa (Regular) from Sweet Corner 85. The total is ₹272, arriving in about 19 minutes at Bengaluru demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2114",
+      "quantity": 1
+     }
+    ],
+    "ms": 528,
+    "first_event_ms": 133,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 91
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 123
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 124
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹272: 1 × Mysore Masala Dosa (Regular) from Sweet Corner 85. It should arrive in about 19 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 419,
+    "first_event_ms": 126,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 213
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 272,
+   "eta_minutes": 19,
+   "lines": [
+    {
+     "dish_id": "D2114",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 537,
+    "input_tokens": 444,
+    "output_tokens": 53
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 355,
+    "input_tokens": 147,
+    "output_tokens": 64
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 4,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   },
+   "max_total": {
+    "passed": true,
+    "exercised": true
+   },
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

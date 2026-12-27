@@ -1,0 +1,168 @@
+{
+ "case": {
+  "id": 8,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "text": "chicken biryani for two",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "chicken biryani",
+   "quantity": 2
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "chicken biryani for two",
+    "action": null,
+    "kind": "suggestions",
+    "text": "Sure, the Hyderabadi Chicken Biryani from Green House 20 is a tasty, quick choice for two. Shall I add 2 × Hyderabadi Chicken Biryani, or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D0479",
+     "D1678",
+     "D1079"
+    ],
+    "cart_lines": [],
+    "ms": 2354,
+    "first_event_ms": 31,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 166
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 678,
+      "input_tokens": 374,
+      "output_tokens": 33
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 640,
+      "input_tokens": 1804,
+      "output_tokens": 167
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 476,
+      "input_tokens": 697,
+      "output_tokens": 97
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "preview",
+    "text": "Here's your order: 2 × Hyderabadi Chicken Biryani from Green House 20. The total is ₹682, arriving in about 27 minutes at Mumbai demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D0479",
+      "quantity": 2
+     }
+    ],
+    "ms": 602,
+    "first_event_ms": 120,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 117
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 139
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 143
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹682: 2 × Hyderabadi Chicken Biryani from Green House 20. It should arrive in about 27 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 487,
+    "first_event_ms": 104,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 257
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 682,
+   "eta_minutes": 27,
+   "lines": [
+    {
+     "dish_id": "D0479",
+     "quantity": 2
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 23,
+  "violations": [],
+  "checks": {
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

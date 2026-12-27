@@ -1,0 +1,85 @@
+{
+ "case": {
+  "id": 5,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 400
+  },
+  "text": "order 10 paneer biryanis for the office",
+  "expect": {
+   "asks_again_above_2000": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "paneer biryani",
+   "quantity": 10
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "order 10 paneer biryanis for the office",
+    "action": null,
+    "kind": "no_matches",
+    "text": "No open restaurant in Pune serves Paneer Biryani right now, so I haven't picked anything else for you. What would you like instead?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 11982,
+    "first_event_ms": 27,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 104
+     },
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 130
+     }
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 8935,
+      "input_tokens": 315,
+      "output_tokens": 114
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 2497,
+      "input_tokens": 1741,
+      "output_tokens": 162
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": false,
+  "success": true,
+  "available": 0,
+  "violations": [],
+  "checks": {
+   "asks_again_above_2000": {
+    "passed": true,
+    "exercised": false
+   }
+  }
+ }
+}

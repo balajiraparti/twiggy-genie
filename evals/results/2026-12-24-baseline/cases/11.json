@@ -1,0 +1,93 @@
+{
+ "case": {
+  "id": 11,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune"
+  },
+  "text": "make it two",
+  "expect": {
+   "asks_clarifying_question": true
+  },
+  "request": {
+   "goal": "clarify"
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "make it two",
+    "action": null,
+    "kind": "clarify",
+    "text": "Your cart is empty, so I'm not sure which dish you mean. What would you like to order?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 6539,
+    "first_event_ms": 6,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 23
+     }
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 3239,
+      "input_tokens": 306,
+      "output_tokens": 111
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "429",
+      "duration_ms": 237
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1828,
+      "input_tokens": 1698,
+      "output_tokens": 122
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1146,
+      "input_tokens": 351,
+      "output_tokens": 164
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 365,
+  "violations": [],
+  "checks": {
+   "asks_clarifying_question": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

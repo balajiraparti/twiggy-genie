@@ -1,6 +1,6 @@
 # Twiggy Genie memory pattern
 
-**Current implementation · 24 December 2026.** [Genie v2](docs/GENIE.md) enables continuous learning for new diners. No preference confirmations are requested. The planner can flag a preference within a question. Background LLM calls extract allowed tastes, summarize verified episodes and learn from repeated fulfilled meals. [Working state](backend/genie/graph.py) uses LangGraph add_messages. [Vector storage](backend/genie/vector.sql) uses a 24-dimensional food vocabulary. The earlier proposal below is historical. Its opt-in defaults, individual approval steps and proposed database layout are superseded by the [runtime guide](docs/GENIE.md).
+**Current implementation · 24 December 2026.** [Genie v2](docs/GENIE.md) enables continuous learning by default (`enabled=true`) for new diners. Working memory uses LangGraph `AsyncPostgresSaver` / `InMemorySaver` checkpoints with `add_messages`, `trim_messages`, and `RemoveMessage`. Long-term semantic and episodic memory use LangGraph `BaseStore` (`AsyncPostgresStore` / `InMemoryStore`) backed by 384-d `sentence-transformers/all-MiniLM-L6-v2` embeddings with non-colliding preference keys, polarity-aware ranking, semantic episodic search + `"same again"` live MCP checks, and trace mismatch learning (procedural self-modification is excluded). The earlier proposal below is historical; see the [runtime guide](docs/GENIE.md).
 
 ## What should Genie remember?
 

@@ -1,10 +1,11 @@
-"""Stateless Streamable HTTP adapter for the eight Twiggy commerce operations."""
+"""Stateless Streamable HTTP adapter for the Twiggy commerce and profile operations."""
 
 import json
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
+from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request
@@ -17,9 +18,9 @@ from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import cart, catalog, models, orders
+from . import cart, catalog, geocode, mcp_guide, models, oauth, orders
 from . import responses as out
-from .common import account_transaction, digest
+from .common import account_transaction, account_transaction_by_id, digest
 
 
 class MenuInput(models.MenuFilters):
@@ -34,10 +35,73 @@ class CancelInput(OrderInput):
     request_id: models.ID | None = None
 
 
+class ProfileView(BaseModel):
+    """What a client may read back. The address and coordinates stay on the server."""
+
+    city: models.City
+    diet: models.Diet
+    allergens: list[str]
+    budget: int | None
+    revision: int
+    onboarding_complete: bool
+    address_saved: bool
+    eta_from: Literal["city centre", "typed address", "saved location"]
+    map_data: str | None
+
+
+class SavedProfileView(ProfileView):
+    cart_blockers: list[str]
+
+
+class SaveProfileInput(models.Body):
+    city: models.City
+    diet: models.Diet
+    allergens: models.Tags
+    budget: models.Positive | None
+    address: str | None = Field(None, min_length=1, max_length=500)
+    expected_revision: int = Field(ge=1)
+
+
+def profile_view(user):
+    saved = catalog.profile(user)
+    p = saved["profile"]
+    return dict(
+        {k: p[k] for k in ("city", "diet", "allergens", "budget", "revision")},
+        onboarding_complete=saved["onboarding_complete"],
+        address_saved=p["address"] != p["city"] + " demo address",
+        eta_from={"manual": "saved location", "address": "typed address"}.get(
+            p["location_source"], "city centre"
+        ),
+        map_data=geocode.ATTRIBUTION if p["location_source"] == "address" else None,
+    )
+
+
+def save_profile(user, params):
+    old = user.profile
+    # Saved coordinates belong to the old place once the city or address changes.
+    moved = params.city != old["city"] or params.address not in (None, old["address"])
+    keep = not moved and old.get("location_source") == "manual"
+    address = params.address or (
+        params.city + " demo address" if moved else old["address"]
+    )
+    changed = cart.update(
+        models.Profile(
+            **params.model_dump(exclude={"address"}),
+            address=address,
+            location_source="manual" if keep else "demo",
+            lat=old["lat"] if keep else None,
+            lng=old["lng"] if keep else None,
+            allergens_acknowledged=True,
+        ),
+        user,
+    )
+    user.row["revision"] += 1
+    return dict(profile_view(user), cart_blockers=changed["cart_blockers"])
+
+
 @dataclass(frozen=True)
 class Binding:
     scope: str
-    description: str
     params: type[BaseModel]
     output: TypeAdapter
     invoke: Callable
@@ -46,7 +110,7 @@ class Binding:
         read = self.scope.endswith(":read")
         return Tool(
             name=name,
-            description=self.description,
+            description=mcp_guide.TOOL_DESCRIPTIONS[name],
             inputSchema=self.params.model_json_schema(),
             outputSchema={
                 **self.output.json_schema(mode="serialization"),
@@ -63,16 +127,26 @@ class Binding:
 
 # The same input models, response projections and transaction handlers as REST.
 TOOLS = {
+    "get_profile": Binding(
+        "profile:read",
+        models.Body,
+        TypeAdapter(ProfileView),
+        lambda u, p, r: profile_view(u),
+    ),
+    "save_profile": Binding(
+        "profile:write",
+        SaveProfileInput,
+        TypeAdapter(SavedProfileView),
+        lambda u, p, r: save_profile(u, p),
+    ),
     "search_restaurants": Binding(
         "catalog:read",
-        "Find open restaurants and matching dishes in the profile city. Prices in INR and ETA in minutes are inclusive. Use the next cursor to page.",
         models.Filters,
         TypeAdapter(out.Page[out.Match]),
         lambda u, p, r: catalog.search(u, p),
     ),
     "get_menu": Binding(
         "catalog:read",
-        "Read a restaurant menu by restaurant_id. An eligible=false listing cannot be ordered.",
         MenuInput,
         TypeAdapter(out.Menu),
         lambda u, p, r: catalog.menu(
@@ -83,42 +157,42 @@ TOOLS = {
     ),
     "add_to_cart": Binding(
         "cart:write",
-        "Add a dish, set quantity, remove, clear, swap or replace_restaurant. Send expected_version and unique request_id. Only retry with offer_id after the user approves that specific change.",
         models.Edit,
         TypeAdapter(out.Edited),
         lambda u, p, r: cart.change(p, u, r),
     ),
     "view_cart": Binding(
         "cart:read",
-        "Read the active cart, current version, total, ETA and blockers.",
         models.Body,
         TypeAdapter(out.Cart),
         lambda u, p, r: cart.view(u),
     ),
     "preview_order": Binding(
         "orders:preview",
-        "Review the current cart. Show terms, wait for explicit approval and keep the five-minute confirmation_id private. Replaces previous review.",
         models.Versioned,
         TypeAdapter(out.Review),
         lambda u, p, r: orders.preview(u, p),
     ),
     "place_order": Binding(
         "orders:place",
-        "Place a simulated order only after explicit approval of this review. SECOND_CONFIRMATION_REQUIRED means no order yet. Ask again and use the replacement ID with a fresh request_id.",
         models.Confirm,
         TypeAdapter(out.Committed | out.Challenge),
         lambda u, p, r: orders.place(p, u),
     ),
+    "get_order_history": Binding(
+        "orders:read",
+        models.Page,
+        TypeAdapter(out.OrderHistory),
+        lambda u, p, r: orders.delivered_history(u, p),
+    ),
     "track_order": Binding(
         "orders:read",
-        "Get the owner's simulated order timeline and cancellation eligibility.",
         OrderInput,
         TypeAdapter(out.Receipt),
         lambda u, p, r: orders.track(p.order_id, u),
     ),
     "cancel_order": Binding(
         "orders:cancel",
-        "Cancel the specified simulated order after confirmation, before preparation starts.",
         CancelInput,
         TypeAdapter(out.Committed),
         lambda u, p, r: orders.cancel(
@@ -147,7 +221,12 @@ def problem(code, trace, **details):
 
 def execute(tool, params, request):
     state = request.state
-    with account_transaction(state.storage, state.token_digest) as user:
+    ctx = (
+        account_transaction_by_id(state.storage, state.owner_id)
+        if getattr(state, "owner_id", None)
+        else account_transaction(state.storage, state.token_digest)
+    )
+    with ctx as user:
         result = tool.invoke(user, params, request)
         if isinstance(result, JSONResponse):
             # A budget or replacement proposal commits even though the cart edit did not.
@@ -196,7 +275,7 @@ class CommerceMCP(FastMCP):
             return problem(
                 exc.detail["code"],
                 trace,
-                **{k: v for k, v in exc.detail.items() if k == "current_version"},
+                **{k: v for k, v in exc.detail.items() if k in ("current_version", "current_revision")},
             )
         except (DatabaseError, PoolTimeout):
             return problem("DATABASE_UNAVAILABLE", trace)
@@ -206,18 +285,19 @@ class CommerceMCP(FastMCP):
 
 
 def resource():
-    return (
-        os.getenv("MCP_RESOURCE")
-        or (os.getenv("APP_ORIGIN") or "http://localhost:8000").rstrip("/") + "/mcp"
-    )
+    return oauth.mcp_resource()
 
 
 def metadata():
-    return {
+    doc = {
         "resource": resource(),
         "scopes_supported": sorted(granted()),
         "bearer_methods_supported": ["header"],
     }
+    cfg = oauth.auth0_config()
+    if cfg:
+        doc["authorization_servers"] = [cfg["issuer"]]
+    return doc
 
 
 def granted():
@@ -251,7 +331,8 @@ def create_server():
         hosts.extend(["localhost:*", "127.0.0.1:*", "[::1]:*"])
         origins.extend(["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"])
     return CommerceMCP(
-        "Twiggy Commerce",
+        "Twiggy Genie",
+        instructions=mcp_guide.instructions(),
         stateless_http=True,
         streamable_http_path="/mcp",
         json_response=True,
@@ -261,6 +342,19 @@ def create_server():
             allowed_hosts=hosts, allowed_origins=origins
         ),
     )
+
+
+def describe(server, storage):
+    """Add catalogue facts to the instructions, once. A failed read is retried next time."""
+    if server.instructions != mcp_guide.RULES:
+        return
+    try:
+        with storage.connection() as db:
+            summary = mcp_guide.catalogue(db)
+    except (DatabaseError, PoolTimeout):
+        return
+    # FastMCP exposes instructions read-only. The low-level server reads them per session.
+    server._mcp_server.instructions = mcp_guide.instructions(summary)
 
 
 def active(storage, key):
@@ -280,36 +374,67 @@ class Transport:
         req = Request(scope, receive)
         state = req.state
         auth = req.headers.getlist("authorization")
-        match = (
-            re.fullmatch(r"Bearer ([A-Za-z0-9_-]{43})", auth[0], re.I)
-            if len(auth) == 1
-            else None
-        )
         storage = req.app.state.pool
-        key = digest(match[1]) if match else None
         metadata_url = (
             resource().removesuffix("/mcp")
             + "/.well-known/oauth-protected-resource/mcp"
         )
-        if key and not storage:
-            return await JSONResponse({"code": "DATABASE_UNAVAILABLE"}, 503)(
-                scope, receive, send
-            )
-        if (
-            not key
-            or req.query_params
-            or not await run_in_threadpool(active, storage, key)
-        ):
-            return await JSONResponse(
+        def _unauth():
+            return JSONResponse(
                 {"code": "UNAUTHORIZED"},
                 401,
                 headers={
                     "WWW-Authenticate": f'Bearer resource_metadata="{metadata_url}"'
                 },
             )(scope, receive, send)
+
+        if len(auth) != 1 or req.query_params:
+            return await _unauth()
+
+        eval_match = re.fullmatch(r"Bearer ([A-Za-z0-9_-]{43})", auth[0], re.IGNORECASE)
+        jwt_match = re.fullmatch(
+            r"Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)", auth[0], re.IGNORECASE
+        )
+        if not eval_match and not jwt_match:
+            return await _unauth()
+        if not storage:
+            return await JSONResponse({"code": "DATABASE_UNAVAILABLE"}, 503)(
+                scope, receive, send
+            )
+
         state.storage = storage
-        state.token_digest = key
-        state.scopes = granted()
+        if jwt_match:
+            cfg = oauth.auth0_config()
+            if not cfg:
+                return await _unauth()
+            try:
+                verified = await oauth.verify_jwt_token(
+                    jwt_match[1],
+                    expected_issuer=cfg["issuer"],
+                    expected_audience=resource(),
+                    require_access_token=True,
+                )
+            except Exception:  # noqa: BLE001 - reject invalid JWTs without falling back to eval tokens.
+                return await _unauth()
+
+            def _resolve_oauth():
+                with storage.connection() as db:
+                    uid, _ = oauth.ensure_oauth_account(
+                        db, cfg["issuer"], verified.subject, verified.email
+                    )
+                    return uid
+
+            state.owner_id = await run_in_threadpool(_resolve_oauth)
+            state.token_digest = None
+            state.scopes = SCOPES.intersection(verified.scopes)
+        else:
+            key = digest(eval_match[1])
+            if not await run_in_threadpool(active, storage, key):
+                return await _unauth()
+            state.owner_id = None
+            state.token_digest = key
+            state.scopes = granted()
+        await run_in_threadpool(describe, req.app.state.mcp_server, storage)
         endpoint = req.app.state.mcp_http
         # Pass request-local state through the SDK, never the original credential.
         clean = {

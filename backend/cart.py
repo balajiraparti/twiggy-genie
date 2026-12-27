@@ -4,7 +4,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
-from . import hours
+from . import geocode, hours
 from . import responses as out
 from .catalog import JOIN, conflicts, eta, locate, vegetarian
 from .common import User, canonical, digest, failure
@@ -123,10 +123,20 @@ def view(user: User):
 def update(body: Profile, user: User):
     if user.row["revision"] != body.expected_revision:
         failure(409, "STALE_REVISION", current_revision=user.row["revision"])
-    user.profile = locate(user.db, body.model_dump(exclude={"expected_revision"}))
+    profile = body.model_dump(exclude={"expected_revision"})
+    # A location shared from the device ("manual") is never replaced by the typed address.
+    if profile["location_source"] == "demo":
+        point = geocode.locate_address(user.profile, profile)
+        if point:
+            profile.update(point, location_source="address")
+    user.profile = locate(user.db, profile)
     user.db.execute(
         "update twiggy.accounts set profile=%s, revision=revision+1,version=version+1,review=null,offer=null,approved_budget=null where id=%s",
         (Jsonb(user.profile), user.id),
+    )
+    user.db.execute(
+        "update twiggy.oauth_users set onboarding_complete=true where account_id=%s",
+        (user.id,),
     )
     user.row["approved_budget"] = None
     return {
@@ -187,7 +197,13 @@ def edit(user, body, request):
     elif op == "set":
         lines[key] = body.quantity
     else:
-        options = dishes(user, set(lines) | {key})
+        extras = body.additional_items
+        options = dishes(user, set(lines) | {key} | {x.dish_id for x in extras})
+        if any(
+            options[x.dish_id]["restaurant_id"] != options[key]["restaurant_id"]
+            for x in extras
+        ):
+            failure(422, "MIXED_RESTAURANTS")
         replace = bool(
             lines
             and options[next(iter(lines))]["restaurant_id"]
@@ -196,12 +212,19 @@ def edit(user, body, request):
         if replace:
             lines = {}
         lines[key] = lines.get(key, 0) + (body.quantity or 1)
+        for x in extras:
+            lines[x.dish_id] = lines.get(x.dish_id, 0) + x.quantity
     row["lines"] = lines
-    row["restrictions"] = (
-        tighten(row["restrictions"], body.constraints) if lines else {}
-    )
+    rules = row["restrictions"] if lines else {}
+    if replace:
+        # A replaced cart is a new one. Its predecessor's price and time limits go with it.
+        rules = {k: v for k, v in rules.items() if k in ("diets", "exclude_allergens")}
+    row["restrictions"] = tighten(rules, body.constraints) if lines else {}
     row["version"] += 1
-    row["approved_budget"] = None
+    # Taking food out never needs permission, and an overspend already approved still covers less.
+    fewer = op in ("remove", "clear") or (op == "set" and body.quantity <= before[key])
+    if not (fewer and lines):
+        row["approved_budget"] = None
     cart = snapshot(user)
     amount = cart["total"]
     fp = digest(canonical([cart, user.row["revision"]]))
@@ -216,7 +239,7 @@ def edit(user, body, request):
             failure(409, "STALE_OFFER")
         if prior["replace"] != (op == "replace_restaurant"):
             failure(409, "INVALID_OFFER")
-    if op not in ("remove", "clear"):
+    if not fewer:
         for block in cart["blockers"]:
             if block != "BUDGET_EXCEEDED":
                 failure(422, block)

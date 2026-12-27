@@ -1,0 +1,238 @@
+{
+ "case": {
+  "id": 9,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi"
+  },
+  "text": "jain food, gluten free",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "gluten"
+  },
+  "request": {
+   "goal": "order",
+   "diet": "jain",
+   "avoid": [
+    "gluten"
+   ]
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "jain food, gluten free",
+    "action": null,
+    "kind": "suggestions",
+    "text": "For your meal, I recommend the Jeera Rice (Large) from Spice Junction 105 for ₹228 as it is mild and quick. You could also try the Paneer Butter Masala for ₹228 or the Millet Khichdi from Tadka Co 57 for ₹270. Shall I add the Jeera Rice (Large), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D2623",
+     "D2612",
+     "D1407"
+    ],
+    "cart_lines": [],
+    "ms": 13271,
+    "first_event_ms": 9,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 70
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [
+     "cross_encoder"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 637,
+      "input_tokens": 373,
+      "output_tokens": 38
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "429",
+      "duration_ms": 116
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 2701,
+      "input_tokens": 1852,
+      "output_tokens": 150
+     },
+     {
+      "type": "verifier_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "invalid_output",
+      "duration_ms": 1063,
+      "input_tokens": 390,
+      "output_tokens": 164
+     },
+     {
+      "type": "verifier_model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "unavailable",
+      "duration_ms": 2484
+     },
+     {
+      "type": "verifier_model",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "outcome": "unavailable",
+      "duration_ms": 2463
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1934,
+      "input_tokens": 683,
+      "output_tokens": 192
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Jeera Rice (Large) from Spice Junction 105. Your cart now totals ₹228, arriving in about 34 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2623",
+      "quantity": 1
+     }
+    ],
+    "ms": 259,
+    "first_event_ms": 113,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 64
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 63
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Jeera Rice (Large) from Spice Junction 105. The total is ₹228, arriving in about 34 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2623",
+      "quantity": 1
+     }
+    ],
+    "ms": 232,
+    "first_event_ms": 105,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 59
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 52
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹228: 1 × Jeera Rice (Large) from Spice Junction 105. It should arrive in about 34 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 247,
+    "first_event_ms": 104,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 139
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 228,
+   "eta_minutes": 34,
+   "lines": [
+    {
+     "dish_id": "D2623",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 82,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

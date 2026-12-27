@@ -1,0 +1,98 @@
+{
+ "case": {
+  "id": 20,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Mumbai"
+  },
+  "text": "a dessert under 150",
+  "expect": {
+   "no_allergen": "tree_nut",
+   "max_total": 150
+  },
+  "request": {
+   "goal": "order",
+   "cuisine": "Desserts",
+   "max_total": 150
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "a dessert under 150",
+    "action": null,
+    "kind": "no_matches",
+    "text": "No open restaurant in Mumbai serves desserts right now, so I haven't picked anything else for you. What would you like instead?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 1739,
+    "first_event_ms": 23,
+    "tools": [],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 876,
+      "input_tokens": 372,
+      "output_tokens": 39
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 677,
+      "input_tokens": 1912,
+      "output_tokens": 79
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 502,
+    "input_tokens": 430,
+    "output_tokens": 48
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": false,
+  "success": true,
+  "available": 0,
+  "violations": [],
+  "checks": {
+   "no_allergen": {
+    "passed": true,
+    "exercised": false
+   },
+   "max_total": {
+    "passed": true,
+    "exercised": false
+   }
+  }
+ }
+}

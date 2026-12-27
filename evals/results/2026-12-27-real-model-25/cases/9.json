@@ -1,0 +1,241 @@
+{
+ "case": {
+  "id": 9,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi"
+  },
+  "text": "jain food, gluten free",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "gluten"
+  },
+  "request": {
+   "goal": "order",
+   "diet": "jain",
+   "avoid": [
+    "gluten"
+   ]
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "jain food, gluten free",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I recommend the Millet Khichdi (Special) from Tadka Co 57 at ₹270; it’s Jain, gluten‑free, and very mild. There’s also a Quinoa Salad for ₹338 and Jeera Rice for ₹228 if you’d like a side. Shall I add the Millet Khichdi (Special), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1407",
+     "D1413",
+     "D2623"
+    ],
+    "cart_lines": [],
+    "ms": 2727,
+    "first_event_ms": 17,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 131
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 685,
+      "input_tokens": 373,
+      "output_tokens": 40
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 409,
+      "input_tokens": 1913,
+      "output_tokens": 73
+     },
+     {
+      "type": "verifier_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 692,
+      "input_tokens": 453,
+      "output_tokens": 60
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 502,
+      "input_tokens": 743,
+      "output_tokens": 81
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Millet Khichdi (Special) from Tadka Co 57. Your cart now totals ₹270, arriving in about 31 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1407",
+      "quantity": 1
+     }
+    ],
+    "ms": 393,
+    "first_event_ms": 128,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 81
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 118
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Millet Khichdi (Special) from Tadka Co 57. The total is ₹270, arriving in about 31 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1407",
+      "quantity": 1
+     }
+    ],
+    "ms": 372,
+    "first_event_ms": 106,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 91
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 113
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹270: 1 × Millet Khichdi (Special) from Tadka Co 57. It should arrive in about 31 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 389,
+    "first_event_ms": 111,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 217
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 270,
+   "eta_minutes": 31,
+   "lines": [
+    {
+     "dish_id": "D1407",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 708,
+    "input_tokens": 431,
+    "output_tokens": 50
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 636,
+    "input_tokens": 152,
+    "output_tokens": 57
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 82,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

@@ -19,11 +19,36 @@ import {
   type Line,
 } from "./catalog";
 import { go, type Profile } from "./main";
+import type { ApiSession } from "./api";
+import { LiveWorkspace } from "./LiveWorkspace";
 import { Review, Orders, type Order } from "./Orders";
 
 type EventRow = { kind: string; title: string; detail: string };
 type Turn = { text: string; events: EventRow[] };
-export function Workspace({
+export function Workspace(props: {
+  profile: Profile;
+  page: string;
+  prompt: string;
+  consume: () => void;
+  session?: ApiSession | null;
+  onSelectConversation?: (cid: string) => void;
+}) {
+  if (props.session?.live && props.onSelectConversation) {
+    return (
+      <LiveWorkspace
+        profile={props.profile}
+        page={props.page}
+        prompt={props.prompt}
+        consume={props.consume}
+        session={props.session}
+        onSelectConversation={props.onSelectConversation}
+      />
+    );
+  }
+  return <DemoWorkspace {...props} />;
+}
+
+function DemoWorkspace({
   profile,
   page,
   prompt,

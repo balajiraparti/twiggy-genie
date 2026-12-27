@@ -8,8 +8,7 @@ from time import perf_counter
 from psycopg.types.json import Jsonb
 
 from ..common import Account, canonical, digest, failure
-from . import memory
-from .providers import safe_message
+from . import episodic, memory, threads
 
 
 def now():
@@ -27,11 +26,13 @@ def owned(db, owner, cid, lock=False):
     return row
 
 
-def account(db, key, lock=False):
+def account(db, key, lock=False, *, owner_id=None):
+    where = "id=%s" if owner_id else "token_digest=%s"
+    arg = owner_id if owner_id else key
     row = db.execute(
-        "select * from twiggy.accounts where token_digest=%s and expires_at>clock_timestamp()"
+        f"select * from twiggy.accounts where {where} and expires_at>clock_timestamp()"
         + (" for update" if lock else ""),
-        (key,),
+        (arg,),
     ).fetchone()
     if not row:
         failure(401, "UNAUTHORIZED")
@@ -39,10 +40,12 @@ def account(db, key, lock=False):
 
 
 class Turn:
-    def __init__(self, storage, token, body):
+    def __init__(self, storage, token, body, *, owner_id=None):
         self.storage = storage
-        self.key = digest(token)
+        self.key = digest(token) if token else None
+        self.owner_hint = owner_id
         self.body = body
+        self.stored_input = "[message withheld]" if body.message else body.action.type
         self.events = []
         self.operation = None
         self.clock = perf_counter()
@@ -50,6 +53,10 @@ class Turn:
         self.extract = False
         self.shared = False
         self.episode = None
+        self.episode_meta = None
+        self.committed_episode = None
+        self.mismatch = None
+        self.reset_thread = False
         self.started = now()
 
     @contextmanager
@@ -60,10 +67,53 @@ class Turn:
             )
             yield db
 
+    def cart_now(self):
+        """The cart as saved, including changes made in the order panel."""
+        with self.connection() as db:
+            row = db.execute(
+                "select lines,restrictions,approved_budget,profile from twiggy.accounts where id=%s",
+                (self.owner,),
+            ).fetchone()
+            dishes = db.execute(
+                """select d.id,d.name,d.restaurant_id,r.name restaurant_name,d.price,d.spice_level
+                from twiggy.dishes d join twiggy.restaurants r on r.id=d.restaurant_id
+                where d.id=any(%s::text[])""",
+                (sorted(row["lines"]),),
+            ).fetchall()
+        lines = [
+            dict(
+                dish_id=d["id"],
+                name=d["name"],
+                quantity=row["lines"][d["id"]],
+                price=d["price"],
+                spice_level=d["spice_level"],
+            )
+            for d in sorted(dishes, key=lambda d: d["id"])
+        ]
+        budget = row["approved_budget"] or row["profile"]["budget"]
+        limit = row["restrictions"].get("max_total")
+        return dict(
+            lines=lines,
+            restaurant_id=dishes[0]["restaurant_id"] if dishes else None,
+            restaurant_name=dishes[0]["restaurant_name"] if dishes else None,
+            total=sum(x["quantity"] * x["price"] for x in lines),
+            limit=limit,
+            budget=budget,
+            cap=min((c for c in (budget, limit) if c is not None), default=None),
+        )
+
+    def prices(self, ids):
+        with self.connection() as db:
+            rows = db.execute(
+                "select id,name,restaurant_id,price from twiggy.dishes where id=any(%s::text[])",
+                (list(ids),),
+            ).fetchall()
+        return {d["id"]: d for d in rows}
+
     def claim(self):
         body = self.body
         with self.storage.connection() as db:
-            user = account(db, self.key, True)
+            user = account(db, self.key, True, owner_id=self.owner_hint)
             self.owner = user["id"]
             db.execute(
                 "select set_config('twiggy.owner_id',%s,true)", (str(self.owner),)
@@ -100,10 +150,14 @@ class Turn:
                 failure(409, "TURN_BUSY")
             self.settings = memory.settings(db, self.owner)
             memory.expire(db, self.owner)
+            kept = {k: self.state[k] for k in threads.KEPT_STATE if k in self.state}
             if self.state.get("revision") != user["revision"]:
                 self.state = {"revision": user["revision"]}
+                self.reset_thread = True
             if (datetime.now(UTC) - chat["updated_at"]).total_seconds() >= 1800:
                 self.state = {"revision": user["revision"]}
+                self.reset_thread = True
+            self.state.update(kept)
             self.state.setdefault("episode_start", self.started)
             self.seq = db.execute(
                 """insert into twiggy.turns(owner_id,conversation_id,turn_id,fingerprint,input)
@@ -111,7 +165,7 @@ class Turn:
                 (
                     *self.ids,
                     fp,
-                    safe_message(body.message) if body.message else body.action.type,
+                    self.stored_input,
                 ),
             ).fetchone()["seq"]
 
@@ -152,7 +206,7 @@ class Turn:
         with self.connection() as db:
             return db.execute(
                 """select seq,input,output->>'text' as answer from twiggy.turns
-               where owner_id=%s and conversation_id=%s and seq>=%s and status='DONE'
+               where owner_id=%s and conversation_id=%s and seq>=%s and status='DONE' and input<>'[message withheld]'
                order by seq desc limit 6""",
                 (*self.ids[:2], self.state["since"]),
             ).fetchall()
@@ -179,9 +233,14 @@ class Turn:
                 ).fetchone()
             )
             return db.execute(
-                "select value from twiggy.preference_facts where owner_id=%s and expires_at>clock_timestamp() order by confirmed_at desc",
+                "select scope,attribute,value,polarity,statement from twiggy.preference_facts where owner_id=%s and expires_at>clock_timestamp() order by confirmed_at desc",
                 (self.owner,),
             ).fetchall(), pending
+
+    def forget_history(self):
+        with self.connection() as db:
+            threads.forget_history(db, self.owner)
+        self.state.update(summarized_seq=self.seq, erased_seq=self.seq)
 
     def recall(self, text):
         if not self.settings["enabled"]:
@@ -193,7 +252,7 @@ class Turn:
 
     def confirmation(self, request_id):
         with self.storage.connection() as db:
-            user = account(db, self.key)
+            user = account(db, self.key, owner_id=self.owner_hint)
             op = db.execute(
                 "select result->>'_nonce' nonce from twiggy.operations where owner_id=%s and request_id=%s",
                 (self.owner, request_id),
@@ -216,6 +275,90 @@ class Turn:
                 (self.owner,),
             ).fetchall()
 
+    def forget_facts(self, target: str, scope: str | None = None):
+        t = (target or "").strip().lower()
+        with self.connection() as db:
+            db.execute("select id from twiggy.accounts where id=%s for update", (self.owner,))
+            rows = db.execute(
+                "select scope,attribute,value from twiggy.preference_facts where owner_id=%s"
+                + (" and scope=%s" if scope else ""),
+                (self.owner, scope) if scope else (self.owner,),
+            ).fetchall()
+            matched = []
+            for r in rows:
+                val = r["value"].lower()
+                if not t or t in val or val in t or t == r["attribute"].lower():
+                    matched.append(r)
+            if not matched:
+                return []
+            db.execute(
+                """insert into twiggy.memory_settings(owner_id,enabled,generation) values(%s,true,1)
+                on conflict(owner_id) do update set generation=memory_settings.generation+1""",
+                (self.owner,),
+            )
+            for r in matched:
+                db.execute(
+                    "delete from twiggy.preference_facts where owner_id=%s and scope=%s and attribute=%s",
+                    (self.owner, r["scope"], r["attribute"]),
+                )
+            self.settings = memory.settings(db, self.owner)
+            return matched
+
+    def active_facts_sync(self):
+        with self.connection() as db:
+            return db.execute(
+                """select scope,attribute,value,polarity,coalesce(statement,value) as statement,
+                          conversation_id::text,turn_id,revision,confirmed_at::text,expires_at::text
+                   from twiggy.preference_facts where owner_id=%s and expires_at>clock_timestamp()""",
+                (self.owner,),
+            ).fetchall()
+
+    def active_episodes_sync(self):
+        with self.connection() as db:
+            rows = db.execute(
+                """select e.conversation_id::text,e.turn_id,e.started_at::text,e.ended_at::text,
+                          e.summary,e.outcome,e.order_id::text,
+                          o.restaurant_id,o.receipt,r.name as restaurant_name,r.cuisine
+                   from twiggy.episodes e
+                   left join twiggy.orders o on o.owner_id=e.owner_id and o.id=e.order_id
+                   left join twiggy.restaurants r on r.id=o.restaurant_id
+                   where e.owner_id=%s and e.ended_at>clock_timestamp()-interval '30 days'
+                   order by e.ended_at desc limit 50""",
+                (self.owner,),
+            ).fetchall()
+            out = []
+            for r in rows:
+                receipt = r.get("receipt") or {}
+                meta = {}
+                if r.get("restaurant_id"):
+                    meta["restaurant_id"] = r["restaurant_id"]
+                    meta["restaurant_name"] = r.get("restaurant_name")
+                    meta["cuisine"] = r.get("cuisine")
+                    meta["total"] = receipt.get("total")
+                    meta["dishes"] = [
+                        {
+                            "dish_id": str(line.get("dish_id") or ""),
+                            "name": str(line.get("name") or ""),
+                            "quantity": int(line.get("quantity") or 1),
+                            "unit_price": line.get("unit_price"),
+                        }
+                        for line in (receipt.get("lines") or [])
+                        if line.get("dish_id")
+                    ]
+                out.append(
+                    episodic.build_episode_doc(
+                        conversation_id=r["conversation_id"],
+                        turn_id=r["turn_id"],
+                        started_at=r["started_at"],
+                        ended_at=r["ended_at"],
+                        outcome=r["outcome"],
+                        summary=r["summary"],
+                        order_id=r.get("order_id"),
+                        meta=meta,
+                    )
+                )
+            return out
+
     def episodes(self):
         with self.connection() as db:
             if (
@@ -224,7 +367,7 @@ class Turn:
             ):
                 return []
             return db.execute(
-                "select summary,ended_at::text from twiggy.episodes where owner_id=%s and ended_at>clock_timestamp()-interval '30 days' order by ended_at desc,turn_id desc limit 2",
+                "select ended_at::text,summary,outcome from twiggy.episodes where owner_id=%s and ended_at>clock_timestamp()-interval '30 days' order by ended_at desc,turn_id desc limit 10",
                 (self.owner,),
             ).fetchall()
 
@@ -240,23 +383,44 @@ class Turn:
             jobs = []
             if same and status == "DONE" and self.extract:
                 jobs.append("extract")
-            if self.episode and same:
-                summary, order = self.episode
-                jobs.append("episode")
-                personal = reply["kind"] == "receipt" and not self.shared
+            ep_payload = self.episode
+            ep_meta = dict(self.episode_meta or {})
+            ep_outcome = reply["kind"]
+            enqueue_ep = True
+            if not ep_payload and self.mismatch and same:
+                ep_payload = (self.mismatch["summary"], None)
+                ep_meta = dict(self.mismatch)
+                ep_outcome = "mismatch_resolved"
+                enqueue_ep = False
+            if ep_payload and same:
+                summary, order = ep_payload
+                if enqueue_ep and status == "DONE":
+                    jobs.append("episode")
+                personal = ep_outcome == "receipt" and not self.shared
                 if personal:
                     jobs.append("order")
-                db.execute(
+                started_at = self.state.get("episode_start", self.started)
+                inserted_ep = db.execute(
                     """insert into twiggy.episodes(owner_id,conversation_id,turn_id,started_at,summary,outcome,order_id,personal_order_generation)
-                 values (%s,%s,%s,%s,%s,%s,%s,%s)""",
+                 values (%s,%s,%s,%s,%s,%s,%s,%s) returning started_at::text,ended_at::text""",
                     (
                         *self.ids,
-                        self.state.get("episode_start", self.started),
+                        started_at,
                         summary,
-                        reply["kind"],
+                        ep_outcome,
                         order,
                         self.settings["generation"] if personal else None,
                     ),
+                ).fetchone()
+                self.committed_episode = episodic.build_episode_doc(
+                    conversation_id=self.body.conversation_id,
+                    turn_id=self.body.turn_id,
+                    started_at=inserted_ep["started_at"],
+                    ended_at=inserted_ep["ended_at"],
+                    outcome=ep_outcome,
+                    summary=summary,
+                    order_id=order,
+                    meta=ep_meta,
                 )
             if self.episode:
                 self.state.pop("episode_start", None)
@@ -277,9 +441,15 @@ class Turn:
             if self.operation:
                 output["operation_ref"] = self.operation
             updated = db.execute(
-                """update twiggy.turns set output=%s,events=%s,finished_at=clock_timestamp(),status=%s
+                """update twiggy.turns set input=%s,output=%s,events=%s,finished_at=clock_timestamp(),status=%s
                 where owner_id=%s and conversation_id=%s and turn_id=%s and status='RUNNING'""",
-                (Jsonb(output), Jsonb(self.events), status, *self.ids),
+                (
+                    self.stored_input,
+                    Jsonb(output),
+                    Jsonb(self.events),
+                    status,
+                    *self.ids,
+                ),
             )
             for kind in jobs:
                 db.execute(

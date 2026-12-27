@@ -1,0 +1,98 @@
+{
+ "case": {
+  "id": 18,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "text": "make it two",
+  "expect": {
+   "asks_clarifying_question": true
+  },
+  "request": {
+   "goal": "clarify"
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "make it two",
+    "action": null,
+    "kind": "clarify",
+    "text": "Sure, I can handle one change at a time. Which change would you like to make first?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 2600,
+    "first_event_ms": 26,
+    "tools": [],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 958,
+      "input_tokens": 370,
+      "output_tokens": 33
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 674,
+      "input_tokens": 1910,
+      "output_tokens": 87
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 736,
+      "input_tokens": 462,
+      "output_tokens": 111
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 665,
+    "input_tokens": 428,
+    "output_tokens": 37
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 282,
+  "violations": [],
+  "checks": {
+   "asks_clarifying_question": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

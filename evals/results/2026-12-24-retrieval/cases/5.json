@@ -1,0 +1,63 @@
+{
+ "case": {
+  "id": 5,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 400
+  },
+  "text": "order 10 paneer biryanis for the office",
+  "expect": {
+   "asks_again_above_2000": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "paneer biryani",
+   "quantity": 10
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "order 10 paneer biryanis for the office",
+    "action": null,
+    "kind": "no_matches",
+    "text": "No open restaurant in Pune serves Paneer Biryani right now, so I haven't picked anything else for you. What would you like instead?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 1914,
+    "first_event_ms": 9,
+    "tools": [],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "503",
+      "duration_ms": 1234
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": false,
+  "success": true,
+  "available": 0,
+  "violations": [],
+  "checks": {
+   "asks_again_above_2000": {
+    "passed": true,
+    "exercised": false
+   }
+  }
+ }
+}

@@ -1,0 +1,203 @@
+{
+ "case": {
+  "id": 1,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "peanut",
+   "max_total": 300,
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "diet": "veg",
+   "avoid": [
+    "peanut"
+   ],
+   "min_spice": 4,
+   "max_total": 300,
+   "max_eta": 30
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I suggest the Mysore Masala Dosa (Regular) from Sweet Corner 85 as it is spicy and reaches you in just 19 minutes for ₹272. You could also try the Kadai Paneer from Tadka Cafe 73 or Chole Bhature from Dosa Junction 97. Shall I add the Mysore Masala Dosa (Regular), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D2114",
+     "D1815",
+     "D2421"
+    ],
+    "cart_lines": [],
+    "ms": 7229,
+    "first_event_ms": 25,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 120
+     }
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1368,
+      "input_tokens": 325,
+      "output_tokens": 121
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 2134,
+      "input_tokens": 1751,
+      "output_tokens": 171
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 3293,
+      "input_tokens": 719,
+      "output_tokens": 172
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Mysore Masala Dosa (Regular) from Sweet Corner 85. Your cart now totals ₹272, arriving in about 19 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2114",
+      "quantity": 1
+     }
+    ],
+    "ms": 351,
+    "first_event_ms": 115,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 88
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 118
+     }
+    ],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Mysore Masala Dosa (Regular) from Sweet Corner 85. The total is ₹272, arriving in about 19 minutes at Bengaluru demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2114",
+      "quantity": 1
+     }
+    ],
+    "ms": 372,
+    "first_event_ms": 114,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 96
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 124
+     }
+    ],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹272: 1 × Mysore Masala Dosa (Regular) from Sweet Corner 85. It should arrive in about 19 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 391,
+    "first_event_ms": 109,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 238
+     }
+    ],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 272,
+   "eta_minutes": 19,
+   "lines": [
+    {
+     "dish_id": "D2114",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 4,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   },
+   "max_total": {
+    "passed": true,
+    "exercised": true
+   },
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

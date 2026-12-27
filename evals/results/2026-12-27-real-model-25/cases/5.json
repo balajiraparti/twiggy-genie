@@ -1,0 +1,103 @@
+{
+ "case": {
+  "id": 5,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 400
+  },
+  "text": "order 10 paneer biryanis for the office",
+  "expect": {
+   "asks_again_above_2000": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "paneer biryani",
+   "quantity": 10
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "order 10 paneer biryanis for the office",
+    "action": null,
+    "kind": "no_matches",
+    "text": "No open restaurant in Pune serves Paneer Biryani right now, so I haven't picked anything else for you. What would you like instead?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 1825,
+    "first_event_ms": 19,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 103
+     },
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 125
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 752,
+      "input_tokens": 378,
+      "output_tokens": 36
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 511,
+      "input_tokens": 1918,
+      "output_tokens": 80
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 319,
+    "input_tokens": 436,
+    "output_tokens": 35
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": false,
+  "success": true,
+  "available": 0,
+  "violations": [],
+  "checks": {
+   "asks_again_above_2000": {
+    "passed": true,
+    "exercised": false
+   }
+  }
+ }
+}

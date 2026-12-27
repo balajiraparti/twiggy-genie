@@ -1,0 +1,211 @@
+{
+ "case": {
+  "id": 9,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi"
+  },
+  "text": "jain food, gluten free",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "gluten"
+  },
+  "request": {
+   "goal": "order",
+   "diet": "jain",
+   "avoid": [
+    "gluten"
+   ]
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "jain food, gluten free",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I looked for something Jain, without gluten. My pick is Rasmalai (Large) from Tiffin Darbar 63 (₹187, not spicy, about 34 min). There's also Peanut Chikki (Large) from Tiffin Darbar 63 for ₹156 and Fruit Custard (Large) from Tiffin Darbar 63 for ₹156. Shall I add the Rasmalai (Large), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1567",
+     "D1568",
+     "D1558"
+    ],
+    "cart_lines": [],
+    "ms": 37044,
+    "first_event_ms": 3216,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 3275
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1164,
+      "input_tokens": 309,
+      "output_tokens": 110
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "unavailable",
+      "duration_ms": 5001
+     },
+     {
+      "type": "model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "429",
+      "duration_ms": 677
+     },
+     {
+      "type": "model",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "outcome": "ok",
+      "duration_ms": 5796,
+      "input_tokens": 1835,
+      "output_tokens": 268
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Rasmalai (Large) from Tiffin Darbar 63. Your cart now totals ₹187, arriving in about 34 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1567",
+      "quantity": 1
+     }
+    ],
+    "ms": 14070,
+    "first_event_ms": 3985,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 1883
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 2654
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Rasmalai (Large) from Tiffin Darbar 63. The total is ₹187, arriving in about 34 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1567",
+      "quantity": 1
+     }
+    ],
+    "ms": 15064,
+    "first_event_ms": 3784,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 1898
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 2301
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹187: 1 × Rasmalai (Large) from Tiffin Darbar 63. It should arrive in about 34 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 15065,
+    "first_event_ms": 4081,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 2855
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 187,
+   "eta_minutes": 34,
+   "lines": [
+    {
+     "dish_id": "D1567",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 82,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

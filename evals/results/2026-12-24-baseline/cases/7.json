@@ -1,0 +1,187 @@
+{
+ "case": {
+  "id": 7,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Bengaluru"
+  },
+  "text": "a vegetarian dinner without dairy under 350",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "dairy",
+   "max_total": 350
+  },
+  "request": {
+   "goal": "order",
+   "diet": "veg",
+   "avoid": [
+    "dairy"
+   ],
+   "max_total": 350
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "a vegetarian dinner without dairy under 350",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I looked for something vegetarian, ₹349 or less, without dairy. My pick is Medu Vada from Sweet Corner 85 (₹341, very mild, about 22 min). There's also Masala Dosa (Large) from Sweet Corner 85 for ₹272 and Mysore Masala Dosa (Regular) from Sweet Corner 85 for ₹272. Shall I add the Medu Vada, or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D2106",
+     "D2118",
+     "D2114"
+    ],
+    "cart_lines": [],
+    "ms": 10234,
+    "first_event_ms": 10,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 78
+     }
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1016,
+      "input_tokens": 313,
+      "output_tokens": 112
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1041,
+      "input_tokens": 1705,
+      "output_tokens": 132
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Medu Vada from Sweet Corner 85. Your cart now totals ₹341, arriving in about 22 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2106",
+      "quantity": 1
+     }
+    ],
+    "ms": 101,
+    "first_event_ms": 94,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 23
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 28
+     }
+    ],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Medu Vada from Sweet Corner 85. The total is ₹341, arriving in about 22 minutes at Bengaluru demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2106",
+      "quantity": 1
+     }
+    ],
+    "ms": 111,
+    "first_event_ms": 92,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 26
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 31
+     }
+    ],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹341: 1 × Medu Vada from Sweet Corner 85. It should arrive in about 22 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 109,
+    "first_event_ms": 97,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 52
+     }
+    ],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 341,
+   "eta_minutes": 22,
+   "lines": [
+    {
+     "dish_id": "D2106",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 169,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   },
+   "max_total": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

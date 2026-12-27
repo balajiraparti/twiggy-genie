@@ -1,9 +1,26 @@
-import { useState, useEffect } from "react";
-import { Workspace } from "./Workspace";
+import { useState, useEffect, useRef } from "react";
+import {
+  createConversationApi,
+  createEvalSession,
+  disconnectAuthGrantApi,
+  fromApiProfile,
+  getAuthGrantsApi,
+  getAuthSessionApi,
+  listConversationsApi,
+  logoutAuthApi,
+  saveProfileApi,
+  serverReady,
+  setApiCsrf,
+  type ApiSession,
+  type UiProfile,
+} from "./api";
+import { cityAt, currentPosition, kmFromCity, SERVICE_KM } from "./location";
+import { LiveWorkspace } from "./LiveWorkspace";
 import "./workspace.css";
 import { createRoot } from "react-dom/client";
 import {
   Soup,
+  LocateFixed,
   MapPin,
   Menu,
   X,
@@ -32,14 +49,14 @@ const allergens = [
   "shellfish",
   "egg",
 ];
-const initial = {
+const initial: UiProfile = {
   city: cities[0],
   address: "Bengaluru demo address",
   diet: diets[0],
   avoid: ["peanut"],
   budget: 500,
 };
-export type Profile = typeof initial;
+export type Profile = UiProfile;
 function Logo() {
   return (
     <a href="#home" className="brand">
@@ -51,13 +68,66 @@ function Logo() {
 function Preferences({
   profile,
   onboard,
+  problem,
   save,
 }: {
   profile: Profile;
   onboard: boolean;
+  problem: string;
   save: (p: Profile) => void;
 }) {
   const [p, set] = useState(profile);
+  const [locating, setLocating] = useState(false);
+  const [locationNote, setLocationNote] = useState("");
+  // A position that arrives after the diner chose something else is dropped.
+  const request = useRef(0);
+  const away = p.lat === undefined ? 0 : kmFromCity(p.city, p.lat, p.lng!);
+
+  function demoLocation(city: string) {
+    request.current++;
+    setLocating(false);
+    setLocationNote("");
+    set((old) => ({
+      ...old,
+      city,
+      address: city + " demo address",
+      lat: undefined,
+      lng: undefined,
+    }));
+  }
+
+  async function shareLocation() {
+    const mine = ++request.current;
+    setLocating(true);
+    setLocationNote("");
+    try {
+      const { coords } = await currentPosition();
+      if (mine !== request.current) return;
+      const lat = Number(coords.latitude.toFixed(6));
+      const lng = Number(coords.longitude.toFixed(6));
+      set((old) => ({
+        ...old,
+        city: cityAt(lat, lng) || old.city,
+        address: old.address.endsWith(" demo address")
+          ? "My current location"
+          : old.address,
+        lat,
+        lng,
+      }));
+      setLocationNote(
+        `Location found, accurate to about ${Math.ceil(coords.accuracy)} m. Save to keep it.`,
+      );
+    } catch (err) {
+      if (mine !== request.current) return;
+      setLocationNote(
+        (err as { code?: number }).code === 1
+          ? "Location permission is blocked. Allow it in your browser's site settings, then try again."
+          : "Your location could not be read. Please try again.",
+      );
+    }
+    setLocating(false);
+  }
+
   return (
     <form
       className="page"
@@ -67,7 +137,7 @@ function Preferences({
       }}
     >
       <h1>{onboard ? "How do you like to eat?" : "Profile and preferences"}</h1>
-      <p>Choose a demo location and tell Genie what to leave out.</p>
+      <p>Set your delivery location and tell Genie what to leave out.</p>
       <div className="columns">
         <section>
           <h2>Delivery location</h2>
@@ -75,13 +145,7 @@ function Preferences({
             Delivery city
             <select
               value={p.city}
-              onChange={(e) =>
-                set({
-                  ...p,
-                  city: e.target.value,
-                  address: e.target.value + " demo address",
-                })
-              }
+              onChange={(e) => demoLocation(e.target.value)}
             >
               {cities.map((c) => (
                 <option key={c}>{c}</option>
@@ -97,13 +161,46 @@ function Preferences({
               onChange={(e) => set({ ...p, address: e.target.value })}
             />
           </label>
-          <button
-            type="button"
-            onClick={() => set({ ...p, address: p.city + " demo address" })}
-          >
-            <MapPin />
-            Use demo location
-          </button>
+          <div className="wrap">
+            <button type="button" disabled={locating} onClick={shareLocation}>
+              <LocateFixed />
+              {locating ? "Finding you…" : "Use my current location"}
+            </button>
+            <button type="button" onClick={() => demoLocation(p.city)}>
+              <MapPin />
+              Use demo location
+            </button>
+          </div>
+          {p.lat === undefined &&
+          p.mapped &&
+          p.city === profile.city &&
+          p.address === profile.address ? (
+            <p>
+              Delivery times are estimated from the area in your address. Map
+              data ©{" "}
+              <a href="https://www.openstreetmap.org/copyright">
+                OpenStreetMap contributors
+              </a>
+              .
+            </p>
+          ) : p.lat === undefined ? (
+            <p>
+              Using a demo point in {p.city}. To measure distance from where you
+              are, share your location. Your browser will ask you first.
+            </p>
+          ) : (
+            <p>
+              Your location: {p.lat.toFixed(5)}, {p.lng!.toFixed(5)}
+            </p>
+          )}
+          {away > SERVICE_KM && (
+            <p role="alert">
+              You are about {Math.round(away)} km from the restaurants in{" "}
+              {p.city}, so delivery estimates will be very long. Use the demo
+              location to try the menu.
+            </p>
+          )}
+          <p role="status">{locationNote}</p>
         </section>
         <section>
           <h2>Dietary preferences</h2>
@@ -159,8 +256,9 @@ function Preferences({
           </label>
         </section>
       </div>
+      {problem && <p role="alert">{problem}</p>}
       <div className="wrap">
-        <button className="primary">
+        <button className="primary" disabled={locating}>
           {onboard ? "Save and start chatting" : "Save changes"}
         </button>
         {!onboard && (
@@ -173,20 +271,159 @@ function Preferences({
     </form>
   );
 }
+const SESSION_KEY = "twiggy_genie_session_v1";
+
+function loadSaved(): { profile?: Profile; session?: ApiSession } {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "{}");
+    return saved.session?.conversationId ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+// Genie only ever answers through the server. When it can't, say why.
+function startProblem(code?: string) {
+  if (code === "GENIE_DISABLED")
+    return "The server is running, but Genie is switched off. Set ENABLE_GENIE=true and restart it.";
+  if (code === "EVAL_DISABLED")
+    return "Demo accounts are switched off on this server. Please sign in instead.";
+  if (code === "OFFLINE")
+    return import.meta.env.DEV
+      ? "Genie's server isn't running or can't reach its database. Start it with scripts\\start.ps1, then try again."
+      : "Genie is offline right now. Please try again in a minute.";
+  return "The demo account could not be created. Please try again.";
+}
+
+const AUTH_ERRORS: Record<string, string> = {
+  access_denied: "Access was declined. Nothing changed on your account.",
+  invalid_state: "That sign-in link expired. Please try again.",
+  token_exchange_failed: "Sign-in could not be completed. Please try again.",
+};
+
+// Auth0 callbacks return to addresses such as #login?auth_error=access_denied.
+function readHash() {
+  const [route, query] = location.hash.slice(1).split("?");
+  const code = new URLSearchParams(query).get("auth_error");
+  return {
+    route: route || "home",
+    error: code ? AUTH_ERRORS[code] || "Sign-in failed. Please try again." : "",
+  };
+}
+
 function App() {
-  const [route, setRoute] = useState(location.hash.slice(1) || "home");
-  const [profile, setProfile] = useState(initial);
-  const [signed, setSigned] = useState(false);
+  const saved = loadSaved();
+  const [route, setRoute] = useState(readHash().route);
+  const [problem, setProblem] = useState(readHash().error);
+  const [profile, setProfile] = useState<Profile>(saved.profile || initial);
+  const [session, setSession] = useState<ApiSession | null>(saved.session || null);
+  const [signed, setSigned] = useState(Boolean(saved.session));
+  const [connecting, setConnecting] = useState(false);
+  // Until this settles, a form could be filled in for the wrong account.
+  const [checking, setChecking] = useState(true);
   const [open, setOpen] = useState(false);
   const [connected, connect] = useState(true);
+  const [authInfo, setAuthInfo] = useState<{ auth0: boolean; eval: boolean }>({ auth0: false, eval: true });
+  const [grantInfo, setGrantInfo] = useState<{ scopes: string[]; expires_in_seconds: number } | null>(null);
   const [prompt, setPrompt] = useState(
     "Something spicy under ₹300, no peanuts",
   );
   const [pending, ask] = useState("");
+
+  useEffect(() => {
+    if (session?.csrfToken) setApiCsrf(session.csrfToken);
+    else setApiCsrf("");
+  }, [session?.csrfToken]);
+
+  useEffect(() => {
+    const restore = getAuthSessionApi().then(async (info) => {
+      if (!info) return;
+      if (!info.authenticated && saved.session?.authMode === "auth0") {
+        // The server session ended. Never keep showing the previous account.
+        setSigned(false);
+        setSession(null);
+      }
+      setAuthInfo({ auth0: info.auth0_enabled, eval: info.eval_enabled });
+      if (info.authenticated && info.user) {
+        setApiCsrf(info.csrf_token);
+        const [recent] = await listConversationsApi("");
+        const conv = recent || (await createConversationApi(""));
+        setProfile(fromApiProfile(info.user.profile));
+        setSession({
+          token: "",
+          conversationId: conv.conversation_id,
+          revision: info.user.revision,
+          authMode: "auth0",
+          csrfToken: info.csrf_token,
+        });
+        connect(Boolean(info.mcp_grant?.connected));
+        if (info.mcp_grant?.connected) {
+          setGrantInfo({
+            scopes: info.mcp_grant.scopes,
+            expires_in_seconds: info.mcp_grant.expires_in_seconds,
+          });
+        }
+        setSigned(true);
+        if (!info.onboarding_complete) go("onboard");
+      }
+    });
+    restore
+      .catch(() => setProblem("Your account could not be loaded. Please refresh."))
+      .finally(() => setChecking(false));
+  }, []);
+
+  useEffect(() => {
+    if (session?.authMode === "auth0" && (route === "apps" || route === "consent")) {
+      getAuthGrantsApi()
+        .then((g) => {
+          connect(g.connected);
+          setGrantInfo(g.connected ? { scopes: g.scopes, expires_in_seconds: g.expires_in_seconds } : null);
+        })
+        .catch(() => {});
+    }
+  }, [route, session?.authMode]);
+
+  useEffect(() => {
+    try {
+      if (signed && session) {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ profile, session }));
+      } else {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
+    } catch {
+      /* ignore storage failure */
+    }
+  }, [signed, session, profile]);
+
+  async function startSession(nextProfile: Profile) {
+    setConnecting(true);
+    setProblem("");
+    try {
+      if (!(await serverReady())) {
+        setProblem(startProblem("OFFLINE"));
+        return;
+      }
+      const res = await createEvalSession(nextProfile);
+      setProfile(res.profile);
+      setSession({
+        token: res.token,
+        conversationId: res.conversationId,
+        revision: res.revision,
+      });
+      setSigned(true);
+      go("chat");
+    } catch (err) {
+      setProblem(startProblem((err as { code?: string }).code));
+    } finally {
+      setConnecting(false);
+    }
+  }
   useEffect(() => {
     const nav = () => {
       setOpen(false);
-      setRoute(location.hash.slice(1) || "home");
+      const next = readHash();
+      setRoute(next.route);
+      setProblem(next.error);
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", nav);
@@ -194,8 +431,14 @@ function App() {
   }, []);
   useEffect(() => {
     if (route === "logout") {
+      if (session?.authMode === "auth0") {
+        logoutAuthApi().catch(() => {});
+      }
+      setApiCsrf("");
       setSigned(false);
+      setSession(null);
       setProfile(initial);
+      sessionStorage.removeItem(SESSION_KEY);
       ask("");
       setPrompt("");
       connect(true);
@@ -214,17 +457,24 @@ function App() {
           <div>
             <h1>Welcome back</h1>
             <p>
-              Explore Twiggy Genie with a local demo account. Auth0 sign-in is
-              coming soon.
+              {authInfo.auth0
+                ? "Sign in to keep your preferences and order history, or explore with a demo account."
+                : "Explore Twiggy Genie with a demo account."}
             </p>
+            {problem && <p role="alert">{problem}</p>}
+            {authInfo.auth0 && (
+              <p>
+                <a className="button primary" href="/api/auth/login">
+                  Sign in with Auth0
+                </a>
+              </p>
+            )}
             <button
-              className="primary"
-              onClick={() => {
-                setSigned(true);
-                go("chat");
-              }}
+              className={authInfo.auth0 ? "" : "primary"}
+              disabled={connecting}
+              onClick={() => startSession(profile)}
             >
-              Continue in demo
+              {connecting ? "Connecting…" : "Continue in demo"}
             </button>
             <p>
               <a href="#onboard">Create demo profile</a>
@@ -330,17 +580,36 @@ function App() {
               <SlidersHorizontal />
               Preferences
             </a>
-            <small>Local demo</small>
           </nav>
         )}
-        {page === "onboard" || page === "profile" ? (
+        {checking && (page === "onboard" || page === "profile") ? (
+          <main className="page">
+            <p role="status">Loading your preferences…</p>
+          </main>
+        ) : page === "onboard" || page === "profile" ? (
           <Preferences
+            key={`${session?.authMode || "demo"}-${session?.revision || 0}`}
             profile={profile}
+            problem={problem}
             onboard={page === "onboard"}
-            save={(p) => {
-              setSigned(true);
-              setProfile(p);
-              go("chat");
+            save={async (p) => {
+              const account = session?.authMode === "auth0";
+              if (session && (page === "profile" || account)) {
+                try {
+                  const res = await saveProfileApi(session.token, p, session.revision);
+                  setSession({ ...session, revision: res.profile.revision });
+                  setProfile({ ...p, city: res.profile.city, address: res.profile.address, budget: res.profile.budget ?? p.budget, mapped: res.profile.location_source === "address" });
+                  go("chat");
+                  return;
+                } catch (err) {
+                  if (account || (err as { status?: number }).status !== 401) {
+                    setProblem("Your changes were not saved. Please try again.");
+                    return;
+                  }
+                  /* An expired demo token falls through to a fresh demo account. */
+                }
+              }
+              await startSession(p);
             }}
           />
         ) : page === "apps" || page === "consent" ? (
@@ -352,10 +621,12 @@ function App() {
                 : "Connect MCP Inspector to Twiggy Genie?"}
             </h1>
             <p>
-              Demo permissions for Aarav Kulkarni · {profile.city}. No external
-              access is granted.
+              {session?.authMode === "auth0"
+                ? "Choose whether Genie may use your account through the Twiggy tools."
+                : `Demo permissions for Aarav Kulkarni · ${profile.city}. No external access is granted.`}
             </p>
-            <h2>MCP Inspector · {connected ? "Connected" : "Disconnected"}</h2>
+            {problem && <p role="alert">{problem}</p>}
+            <h2>{session?.authMode === "auth0" ? "Genie" : "MCP Inspector"} · {connected ? "Connected" : "Disconnected"}</h2>
             <ul>
               <li>Browse menus and dietary details</li>
               <li>Edit your cart</li>
@@ -364,8 +635,32 @@ function App() {
                 approval
               </li>
             </ul>
+            {session?.authMode === "auth0" && grantInfo && (
+              <p>
+                <small>
+                  Active scopes: {grantInfo.scopes.join(", ") || "none"} ·{" "}
+                  Expires in {grantInfo.expires_in_seconds}s
+                </small>
+              </p>
+            )}
             <div className="wrap">
-              {page === "consent" ? (
+              {session?.authMode === "auth0" ? (
+                connected ? (
+                  <button
+                    onClick={async () => {
+                      await disconnectAuthGrantApi();
+                      connect(false);
+                      setGrantInfo(null);
+                    }}
+                  >
+                    Disconnect
+                  </button>
+                ) : (
+                  <a className="button primary" href="/api/auth/login/mcp">
+                    Connect with Auth0
+                  </a>
+                )
+              ) : page === "consent" ? (
                 <>
                   <button
                     className="primary"
@@ -389,12 +684,16 @@ function App() {
             </div>
           </main>
         ) : null}
-        {signed && (
-          <Workspace
+        {signed && session && (
+          <LiveWorkspace
             page={page}
             profile={profile}
             prompt={pending}
             consume={() => ask("")}
+            session={session}
+            onSelectConversation={(cid) => {
+              setSession({ ...session, conversationId: cid });
+            }}
           />
         )}
       </div>

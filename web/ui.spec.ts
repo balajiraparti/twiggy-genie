@@ -1,122 +1,95 @@
-import { test, expect } from "@playwright/test";
-test("start, save preferences and manage demo consent", async ({
+import { test, expect, type Page } from "@playwright/test";
+
+const CID = "11111111-1111-1111-1111-111111111111";
+const json = (status: number, body: unknown) => ({
+  status,
+  contentType: "application/json",
+  body: JSON.stringify(body),
+});
+
+// The smallest server that can start a demo account. Each test supplies /api/chat.
+async function server(p: Page) {
+  await p.route("**/readyz", (r) => r.fulfill(json(200, { status: "ok" })));
+  await p.route("**/api/**", (r) => r.fulfill(json(404, { code: "NOT_FOUND" })));
+  await p.route("**/api/auth/session", (r) =>
+    r.fulfill(json(200, { authenticated: false, auth0_enabled: false, eval_enabled: true })),
+  );
+  await p.route("**/api/eval/token", (r) => r.fulfill(json(200, { token: "demo" })));
+  await p.route("**/api/profile", (r) =>
+    r.fulfill(
+      json(200, {
+        profile: {
+          city: "Bengaluru",
+          address: "Bengaluru demo address",
+          diet: "jain",
+          allergens: ["peanut"],
+          budget: 500,
+          revision: 1,
+        },
+      }),
+    ),
+  );
+  await p.route("**/api/conversations", (r) => r.fulfill(json(200, { conversation_id: CID })));
+  await p.route(`**/api/conversations/${CID}`, (r) => r.fulfill(json(200, [])));
+}
+
+test("without a server Genie says so and never invents a menu", async ({ page: p }) => {
+  await p.route("**/readyz", (r) => r.abort());
+  await p.route("**/api/**", (r) => r.abort());
+  await p.goto("/");
+  await p.getByText("Quick lunch").click();
+  await p.getByText("Ask Genie").click();
+  await p.getByText("Continue in demo").click();
+  await expect(p.getByRole("alert")).toHaveText(/server isn't running/);
+  await expect(p.getByLabel("Ask Genie")).toHaveCount(0);
+});
+
+test("a server with Genie switched off is explained", async ({ page: p }) => {
+  await server(p);
+  await p.route("**/api/conversations", (r) => r.fulfill(json(503, { code: "GENIE_DISABLED" })));
+  await p.goto("/#login");
+  await p.getByText("Continue in demo").click();
+  await expect(p.getByRole("alert")).toHaveText(/Genie is switched off/);
+});
+
+test("the first request survives sign-in, and a lost connection can be retried", async ({
   page: p,
 }, info) => {
+  await server(p);
+  const sent: { message: string; turn_id: string }[] = [];
+  await p.route("**/api/chat", (r) => {
+    sent.push(r.request().postDataJSON());
+    if (sent.length === 1) return r.abort();
+    const done = {
+      kind: "clarify",
+      text: "Would you like something light or something filling?",
+      status: "DONE",
+    };
+    return r.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: `event: done\ndata: ${JSON.stringify(done)}\n\n`,
+    });
+  });
   await p.goto("/");
-  await p.evaluate(() => document.fonts.ready);
-  await p.screenshot({ path: info.outputPath("home.png") });
-  await p.getByText("Quick lunch").click();
-  await expect(p.getByRole("textbox")).toHaveValue("Quick lunch");
+  await p.getByLabel("Describe what you are craving").fill("lunch, nothing heavy");
   await p.getByText("Ask Genie").click();
   await p.getByText("Create demo profile").click();
   await p.getByText("Jain", { exact: true }).click();
   await p.getByText("Save and start chatting").click();
-  await p.locator(".avatar").click();
-  await expect(p.getByText("Jain", { exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await p.getByText("Connected apps").click();
-  await p.getByText("Disconnect", { exact: true }).click();
-  await p.getByText("Connect", { exact: true }).click();
-  await p.getByText("Allow access").click();
-  await expect(p.getByText("Disconnect", { exact: true })).toBeVisible();
-});
-test("search, inspect, edit cart and inspect activity", async ({
-  page: p,
-}, info) => {
-  await p.goto("/");
-  await p.getByText("Ask Genie").click();
-  await p.getByText("Continue in demo").click();
-  await p.locator(".pick summary").first().click();
-  await p.getByRole("button", { name: "Add", exact: true }).first().click();
+  await expect(p.getByText(/can't reach the kitchen/)).toBeVisible();
+  await p.getByRole("button", { name: "Try again" }).click();
+  await expect(p.getByText("Would you like something light or something filling?")).toBeVisible();
+  // The same turn is repeated, so the server can never act on it twice.
+  expect(sent.map((x) => x.message)).toEqual(["lunch, nothing heavy", "lunch, nothing heavy"]);
+  expect(sent[0].turn_id).toBe(sent[1].turn_id);
+  await expect(p.locator(".bubble")).toHaveCount(1);
   await p.screenshot({ path: info.outputPath("chat.png") });
-  if (info.project.name === "mobile") await p.getByText(/View cart/).click();
-  await p.getByLabel("Increase quantity").click();
-  await p.getByText("Allow ₹572", { exact: true }).click();
-  await p.getByText("Activity", { exact: true }).click();
-  await expect(p.getByText("add_to_cart")).toHaveCount(2);
-  await p.getByText("Chat", { exact: true }).click();
-  await p.getByLabel("Ask Genie").fill("Chinese food, allergic to soy");
-  await p.getByLabel("Send").click();
-  await p.getByText("View other cuisines").click();
-  await p.getByText("View menu").first().click();
-  await expect(p.getByLabel("Search menu")).toBeVisible();
-});
-for (const large of [true, false])
-  test(
-    large ? "extra approval and delivery" : "review, edit and cancel",
-    async ({ page: p }, info) => {
-      await p.clock.install();
-      await p.goto("/");
-      await p.getByText("Ask Genie").click();
-      await p.getByText("Continue in demo").click();
-      if (large) {
-        await p.locator(".avatar").click();
-        await p.getByRole("spinbutton").fill("3000");
-        await p.getByText("Save changes").click();
-      }
-      await p.locator(".pick summary").first().click();
-      await p.getByText("Add", { exact: true }).first().click();
-      if (info.project.name === "mobile")
-        await p.getByText(/View cart/).click();
-      if (large)
-        for (let i = 1; i < 8; i++)
-          await p.getByLabel("Increase quantity").click();
-      await p.getByText("Review order", { exact: true }).click();
-      if (!large) {
-        await p.getByText("Edit cart").click();
-        await p.getByText("Review order", { exact: true }).click();
-        await expect(p.getByText("Review your order")).toBeVisible();
-        await p.screenshot({ path: info.outputPath("review.png") });
-      }
-      await p.getByText("Confirm order", { exact: true }).click();
-      if (large) {
-        await expect(p.getByRole("dialog")).toBeVisible();
-        await p.getByText(/Place order · ₹2288/).click();
-        await expect(p.getByText("Order TG-2041")).toBeVisible();
-        await p.clock.fastForward(46000);
-        await expect(
-          p.getByText("Preparing", { exact: true }).first(),
-        ).toBeVisible();
-        await expect(p.getByText("Cancel order")).toHaveCount(0);
-        await p.clock.fastForward(80000);
-        await p.getByText("← Your orders").click();
-        await p.getByText("View receipt").click();
-        await expect(p.locator("b[aria-live]")).toHaveText("Delivered");
-        await p.screenshot({
-          path: info.outputPath("receipt.png"),
-          fullPage: true,
-        });
-      } else {
-        await p.getByText("Cancel order", { exact: true }).click();
-        await p.getByText("Keep order").click();
-        await p.getByText("Cancel order", { exact: true }).click();
-        await p.getByText("Confirm cancellation").click();
-        await expect(p.locator("b[aria-live]")).toHaveText("Cancelled");
-      }
-    },
-  );
-test("expired review and signed-out history", async ({ page: p }, info) => {
-  await p.clock.install();
-  await p.goto("/");
-  await p.getByText("Sign in", { exact: true }).click();
-  await p.getByText("Continue in demo").click();
-  await p.getByText("Nearby restaurants", { exact: true }).click();
-  await p.getByText("Under ₹300", { exact: true }).click();
-  await p.getByText("View menu").first().click();
-  await p.getByText("Add", { exact: true }).first().click();
-  if (info.project.name === "mobile") await p.getByText(/View cart/).click();
-  await p.getByText("Review order", { exact: true }).click();
-  await expect(p.getByText("Review your order")).toBeVisible();
-  await p.clock.fastForward(301000);
-  await expect(p.getByText("Review expired")).toBeVisible();
-  await expect(p.getByText("Confirm order")).toHaveCount(0);
+
   await p.locator(".avatar").click();
+  await expect(p.getByText("Jain", { exact: true })).toHaveAttribute("aria-pressed", "true");
   await p.getByText("Sign out").click();
   await expect(p.getByText("Sign in", { exact: true })).toBeVisible();
   await p.goBack();
   await expect(p.getByText("Welcome back")).toBeVisible();
-  await p.getByText("Continue in demo").click();
-  await expect(p.getByText("What sounds good?")).toBeVisible();
 });

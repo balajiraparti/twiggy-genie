@@ -1,0 +1,247 @@
+{
+ "case": {
+  "id": 21,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Delhi"
+  },
+  "text": "a vegetarian dinner without dairy under 350",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "dairy",
+   "max_total": 350
+  },
+  "request": {
+   "goal": "order",
+   "diet": "veg",
+   "avoid": [
+    "dairy"
+   ],
+   "max_total": 350
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "a vegetarian dinner without dairy under 350",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I looked for a meal (vegetarian, ₹349 or less, without dairy). My pick is Veg Manchurian (Combo) from Dosa Junction 51 (₹228, mild, about 24 min). There's also Veg Hakka Noodles (Large) from Dosa Junction 51 for ₹286 and Schezwan Fried Rice (Large) from Dosa Junction 51 for ₹343. Shall I add the Veg Manchurian (Combo), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1267",
+     "D1275",
+     "D1264"
+    ],
+    "cart_lines": [],
+    "ms": 3535,
+    "first_event_ms": 7,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 48
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 909,
+      "input_tokens": 375,
+      "output_tokens": 39
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 824,
+      "input_tokens": 1915,
+      "output_tokens": 93
+     },
+     {
+      "type": "verifier_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 733,
+      "input_tokens": 459,
+      "output_tokens": 75
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 919,
+      "input_tokens": 766,
+      "output_tokens": 164
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Veg Manchurian (Combo) from Dosa Junction 51. Your cart now totals ₹228, arriving in about 24 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1267",
+      "quantity": 1
+     }
+    ],
+    "ms": 178,
+    "first_event_ms": 105,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 42
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 47
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Veg Manchurian (Combo) from Dosa Junction 51. The total is ₹228, arriving in about 24 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1267",
+      "quantity": 1
+     }
+    ],
+    "ms": 189,
+    "first_event_ms": 108,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 45
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 43
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹228: 1 × Veg Manchurian (Combo) from Dosa Junction 51. It should arrive in about 24 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 160,
+    "first_event_ms": 111,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 80
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 228,
+   "eta_minutes": 24,
+   "lines": [
+    {
+     "dish_id": "D1267",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 658,
+    "input_tokens": 433,
+    "output_tokens": 34
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 819,
+    "input_tokens": 152,
+    "output_tokens": 56
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 160,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   },
+   "max_total": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

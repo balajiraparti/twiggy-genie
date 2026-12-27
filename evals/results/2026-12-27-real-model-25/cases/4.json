@@ -1,0 +1,98 @@
+{
+ "case": {
+  "id": 4,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "text": "something nice",
+  "expect": {
+   "asks_clarifying_question": true
+  },
+  "request": {
+   "goal": "clarify"
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "something nice",
+    "action": null,
+    "kind": "clarify",
+    "text": "Are you in the mood for something light, or a proper filling meal?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 1795,
+    "first_event_ms": 23,
+    "tools": [],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 707,
+      "input_tokens": 369,
+      "output_tokens": 37
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 385,
+      "input_tokens": 1909,
+      "output_tokens": 35
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 524,
+      "input_tokens": 460,
+      "output_tokens": 71
+     }
+    ]
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": null,
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 345,
+    "input_tokens": 427,
+    "output_tokens": 39
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 319,
+  "violations": [],
+  "checks": {
+   "asks_clarifying_question": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

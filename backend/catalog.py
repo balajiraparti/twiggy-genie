@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from psycopg.types.json import Jsonb
 
-from . import hours
+from . import food, hours
 from . import responses as out
 from .common import User, allow_token, digest, failure, page, pool
 from .models import Filters, MenuFilters, Signup
@@ -52,9 +52,13 @@ def issue(body: Signup, request: Request):
 
 @router.get("/api/profile", response_model=out.ProfileResult)
 def profile(user: User):
+    oauth_row = user.db.execute(
+        "select onboarding_complete from twiggy.oauth_users where account_id=%s",
+        (user.id,),
+    ).fetchone()
     return {
         "profile": dict(user.profile, revision=user.row["revision"]),
-        "onboarding_complete": True,
+        "onboarding_complete": bool(oauth_row["onboarding_complete"]) if oauth_row else True,
     }
 
 
@@ -115,8 +119,8 @@ def ranked(user, f, rid=None):
         minutes = eta(user.profile, d)
         if (
             set(conflicts(user.profile, d)) - {"CLOSED"}
-            or f.query.strip().casefold()
-            not in " ".join([d["restaurant_name"], d["name"], d["cuisine"]]).casefold()
+            or f.course
+            and f.course not in food.courses(d["name"])
             or f.cuisine
             and f.cuisine.casefold() != d["cuisine"].casefold()
             or f.veg_only
@@ -148,7 +152,10 @@ def ranked(user, f, rid=None):
         result.append(
             dict(item, dish_id=d["id"], eta_minutes=minutes, eligible=d["is_open"])
         )
-    return rows, sorted(result, key=rank)
+    found = food.search(rows, f.query)
+    relevance = lambda d: found[d["dish_id"]]  # noqa: E731
+    result = [d for d in result if d["dish_id"] in found]
+    return rows, sorted(result, key=lambda d: [-relevance(d), *rank(d)]), found
 
 
 def rank(d):
@@ -168,7 +175,7 @@ def summary(d):
 
 @router.get("/api/restaurants", response_model=out.Page[out.Match])
 def search(user: User, f: Annotated[Filters, Query()]):
-    rows, dishes = ranked(user, f)
+    rows, dishes, found = ranked(user, f)
     places = {r["restaurant_id"]: dict(summary(r), matching_dishes=[]) for r in rows}
     ordered = {}
     for d in dishes:
@@ -179,14 +186,16 @@ def search(user: User, f: Annotated[Filters, Query()]):
         f,
         "search",
         list(ordered.values()),
-        lambda x: rank(x["matching_dishes"][0]),
+        lambda x: [-found[x["matching_dishes"][0]["dish_id"]], *rank(x["matching_dishes"][0])],
     )
 
 
 @router.get("/api/restaurants/{restaurant_id}/menu", response_model=out.Menu)
 def menu(restaurant_id: str, user: User, f: Annotated[MenuFilters, Query()]):
-    rows, dishes = ranked(user, f, restaurant_id)
+    rows, dishes, found = ranked(user, f, restaurant_id)
     return {
         "restaurant": summary(rows[0]),
-        "dishes": page(user, f, "menu:" + restaurant_id, dishes, rank),
+        "dishes": page(
+            user, f, "menu:" + restaurant_id, dishes, lambda d: [-found[d["dish_id"]], *rank(d)]
+        ),
     }

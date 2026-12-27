@@ -1,0 +1,250 @@
+{
+ "case": {
+  "id": 9,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi"
+  },
+  "text": "jain food, gluten free",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "gluten"
+  },
+  "request": {
+   "goal": "order",
+   "diet": "jain",
+   "avoid": [
+    "gluten"
+   ]
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "jain food, gluten free",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I found some great Jain and gluten-free options for you. I recommend the Millet Khichdi (Special) from Tadka Co 57 for ₹270 as it is very mild and fresh. You could also try the Quinoa Salad (Large) for ₹338 or the Jeera Rice (Large) from Spice Junction 105 for ₹228. Shall I add the Millet Khichdi (Special), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1407",
+     "D1413",
+     "D2623"
+    ],
+    "cart_lines": [],
+    "ms": 23435,
+    "first_event_ms": 17,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 68
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "429",
+      "duration_ms": 310
+     },
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1165,
+      "input_tokens": 309,
+      "output_tokens": 137
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "unavailable",
+      "duration_ms": 7024
+     },
+     {
+      "type": "model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "invalid_output",
+      "duration_ms": 4979,
+      "input_tokens": 1921,
+      "output_tokens": 1024
+     },
+     {
+      "type": "model",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "outcome": "ok",
+      "duration_ms": 2039,
+      "input_tokens": 1936,
+      "output_tokens": 142
+     },
+     {
+      "type": "verifier_model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "unavailable",
+      "duration_ms": 2995
+     },
+     {
+      "type": "verifier_model",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "outcome": "unavailable",
+      "duration_ms": 3024
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "429",
+      "duration_ms": 319
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 1291,
+      "input_tokens": 680,
+      "output_tokens": 231
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Millet Khichdi (Special) from Tadka Co 57. Your cart now totals ₹270, arriving in about 31 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1407",
+      "quantity": 1
+     }
+    ],
+    "ms": 231,
+    "first_event_ms": 92,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 42
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 57
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Millet Khichdi (Special) from Tadka Co 57. The total is ₹270, arriving in about 31 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1407",
+      "quantity": 1
+     }
+    ],
+    "ms": 222,
+    "first_event_ms": 115,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 66
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 66
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹270: 1 × Millet Khichdi (Special) from Tadka Co 57. It should arrive in about 31 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 271,
+    "first_event_ms": 173,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 144
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 270,
+   "eta_minutes": 31,
+   "lines": [
+    {
+     "dish_id": "D1407",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 82,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

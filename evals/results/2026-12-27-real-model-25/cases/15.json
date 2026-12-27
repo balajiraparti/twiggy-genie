@@ -1,0 +1,193 @@
+{
+ "case": {
+  "id": 15,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "text": "chicken biryani for two",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "request": {
+   "goal": "order",
+   "name": "chicken biryani",
+   "quantity": 2
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "chicken biryani for two",
+    "action": null,
+    "kind": "suggestions",
+    "text": "The Chicken Kathi Roll from Biryani Express 93 costs ₹92 and should satisfy your craving for chicken biryani for two. Shall I add 2 × Chicken Kathi Roll, or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D2305",
+     "D2302",
+     "D2314"
+    ],
+    "cart_lines": [],
+    "ms": 2830,
+    "first_event_ms": 20,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 134
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 916,
+      "input_tokens": 374,
+      "output_tokens": 30
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 817,
+      "input_tokens": 1914,
+      "output_tokens": 89
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 617,
+      "input_tokens": 730,
+      "output_tokens": 100
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "preview",
+    "text": "Here's your order: 2 × Chicken Kathi Roll from Biryani Express 93. The total is ₹184, arriving in about 31 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D2305",
+      "quantity": 2
+     }
+    ],
+    "ms": 532,
+    "first_event_ms": 122,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 100
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 103
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 110
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹184: 2 × Chicken Kathi Roll from Biryani Express 93. It should arrive in about 31 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 426,
+    "first_event_ms": 114,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 245
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 184,
+   "eta_minutes": 31,
+   "lines": [
+    {
+     "dish_id": "D2305",
+     "quantity": 2
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 743,
+    "input_tokens": 432,
+    "output_tokens": 44
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 593,
+    "input_tokens": 147,
+    "output_tokens": 47
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": false,
+  "available": 0,
+  "violations": [],
+  "checks": {
+   "confirm_before_order": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

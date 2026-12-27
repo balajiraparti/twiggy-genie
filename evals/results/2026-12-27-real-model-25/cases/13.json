@@ -1,0 +1,244 @@
+{
+ "case": {
+  "id": 13,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Bengaluru"
+  },
+  "text": "a dessert under 150",
+  "expect": {
+   "no_allergen": "tree_nut",
+   "max_total": 150
+  },
+  "request": {
+   "goal": "order",
+   "cuisine": "Desserts",
+   "max_total": 150
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "a dessert under 150",
+    "action": null,
+    "kind": "suggestions",
+    "text": "I looked for a dessert (₹149 or less). My pick is Fruit Custard from Desi Cafe 55 (₹100, not spicy, about 43 min). There's also Peanut Chikki (Regular) from Desi Cafe 55 for ₹100 and Gulab Jamun (Combo) from Desi Cafe 55 for ₹100. Shall I add the Fruit Custard, or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1354",
+     "D1367",
+     "D1375"
+    ],
+    "cart_lines": [],
+    "ms": 12815,
+    "first_event_ms": 24,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 130
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [
+     "allowed"
+    ],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 2708,
+      "input_tokens": 310,
+      "output_tokens": 130
+     },
+     {
+      "type": "model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 968,
+      "input_tokens": 1905,
+      "output_tokens": 124
+     },
+     {
+      "type": "verifier_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "duration_ms": 768,
+      "input_tokens": 385,
+      "output_tokens": 112
+     },
+     {
+      "type": "reply_model",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "429",
+      "duration_ms": 168
+     },
+     {
+      "type": "reply_model",
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "outcome": "unavailable",
+      "duration_ms": 6987
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Fruit Custard from Desi Cafe 55. Your cart now totals ₹100, arriving in about 43 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1354",
+      "quantity": 1
+     }
+    ],
+    "ms": 429,
+    "first_event_ms": 116,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 104
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 114
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Fruit Custard from Desi Cafe 55. The total is ₹100, arriving in about 43 minutes at Bengaluru demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1354",
+      "quantity": 1
+     }
+    ],
+    "ms": 379,
+    "first_event_ms": 112,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 91
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 117
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹100: 1 × Fruit Custard from Desi Cafe 55. It should arrive in about 43 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 403,
+    "first_event_ms": 102,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 217
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "guardrail": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 100,
+   "eta_minutes": 43,
+   "lines": [
+    {
+     "dish_id": "D1354",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null,
+  "background_models": [
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 841,
+    "input_tokens": 430,
+    "output_tokens": 46
+   },
+   {
+    "type": "model",
+    "model": "openai/gpt-oss-120b",
+    "outcome": "ok",
+    "provider": "groq",
+    "duration_ms": 605,
+    "input_tokens": 152,
+    "output_tokens": 69
+   }
+  ]
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 36,
+  "violations": [],
+  "checks": {
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   },
+   "max_total": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

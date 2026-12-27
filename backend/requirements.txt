@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
@@ -22,6 +23,8 @@ jsonpatch==1.49
 jsonpointer==3.13
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
+langchain-classic==1.1.0
+langchain-community==0.4.2
 langchain-core==1.9.6
 langchain-protocol==0.0.22
 langgraph==1.3.6
@@ -68,3 +71,29 @@ uvicorn==0.58.0
 websockets==17.4
 xxhash==4.1.0
 zstandard==0.26.0
+langgraph-checkpoint-mongodb==0.5.1
+langgraph-checkpoint-postgres==3.3.0
+av==18.1.1
+ctranslate2==4.9.5
+faster-whisper==1.2.1
+flatbuffers==26.12.11
+onnxruntime==1.32.0
+sentence-transformers==6.3.0
+torch>=2.10,<3
+# Safety checks in backend/genie/validators.py. The three validators are pinned together:
+# newer releases need conflicting tiktoken versions or change their arguments.
+guardrails-ai==0.11.0
+guardrails-ai-detect-pii==0.1.1a1
+guardrails-ai-detect-prompt-injection==0.2.1a1
+# Judge-model detector for backend/scan_catalogue.py.
+guardrails-ai-prompt-injection-detector==0.0.2
+guardrails-ai-unusual-prompt==0.1.1a1
+presidio-analyzer==2.2.366
+presidio-anonymizer==2.2.362
+spacy==3.8.21
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+dnspython==2.9.2
+langchain==1.7.1
+langchain-mongodb==0.12.2
+pymongo==4.20.3
+pymongo-search-utils==0.3.1

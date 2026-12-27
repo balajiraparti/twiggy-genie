@@ -13,9 +13,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, StrictBool, model_validator
 from starlette.concurrency import run_in_threadpool
 
-from ..common import User, failure, pool
+from .. import oauth
+from ..common import User, failure, pool, resolve_http_owner
 from ..models import ID, Command
-from . import memory
+from . import episodic, memory, memstore, threads, voice
 from .graph import GRAPH, Run
 from .providers import CommandAction
 from .store import Turn, owned
@@ -123,10 +124,7 @@ def stop(user: User, cid: UUID, tid: ID):
     return {"stop_requested": True, "operation_ref": row["operation_id"]}
 
 
-@router.delete("/conversations/{cid}")
-def delete(user: User, cid: UUID, confirmed: bool = False):
-    if not confirmed:
-        failure(409, "CONFIRM_DELETE")
+def _delete_conversation_sql(user: User, cid: UUID) -> None:
     owned(user.db, user.id, cid, True)
     if user.db.execute(
         """select 1 from twiggy.turns t where owner_id=%s and conversation_id=%s
@@ -138,6 +136,16 @@ def delete(user: User, cid: UUID, confirmed: bool = False):
     user.db.execute(
         "delete from twiggy.conversations where owner_id=%s and id=%s", (user.id, cid)
     )
+
+
+@router.delete("/conversations/{cid}")
+async def delete(request: Request, user: User, cid: UUID, confirmed: bool = False):
+    if not confirmed:
+        failure(409, "CONFIRM_DELETE")
+    await run_in_threadpool(_delete_conversation_sql, user, cid)
+    store = getattr(request.app.state, "memory_store", None) or memstore.default_runtime().store
+    checkpointer = getattr(request.app.state, "checkpointer", None) or memstore.default_runtime().checkpointer
+    await memstore.erase_conversation(store, checkpointer, user.id, cid)
     return {"deleted": True}
 
 
@@ -147,11 +155,12 @@ class Settings(BaseModel, extra="forbid"):
 
 @router.get("/memory")
 def read_memory(user: User):
+    """Saved tastes and meal decisions. Chat summaries are at /memory/chats."""
     memory.expire(user.db, user.id)
     return {
         "enabled": memory.settings(user.db, user.id)["enabled"],
         "facts": user.db.execute(
-            "select scope,attribute,value,revision,confirmed_at,expires_at,conversation_id,turn_id from twiggy.preference_facts where owner_id=%s order by confirmed_at desc",
+            "select scope,attribute,value,polarity,statement,revision,confirmed_at,expires_at,conversation_id,turn_id from twiggy.preference_facts where owner_id=%s order by confirmed_at desc",
             (user.id,),
         ).fetchall(),
         "episodes": user.db.execute(
@@ -161,8 +170,18 @@ def read_memory(user: User):
     }
 
 
+@router.get("/memory/chats")
+async def read_chats(request: Request, user: User):
+    store = getattr(request.app.state, "memory_store", None) or memstore.default_runtime().store
+    items = await memstore.list_items(store, threads.namespace(user.id), limit=50)
+    return [item.value for item in items]
+
+
 @router.put("/memory")
 def settings(user: User, body: Settings):
+    # Chats held while memory was off stay out of it.
+    if body.enabled:
+        threads.forget_history(user.db, user.id)
     return user.db.execute(
         """insert into twiggy.memory_settings(owner_id,enabled,generation) values(%s,%s,1)
       on conflict(owner_id) do update set enabled=excluded.enabled,generation=memory_settings.generation+1 returning enabled""",
@@ -171,56 +190,91 @@ def settings(user: User, body: Settings):
 
 
 @router.delete("/memory")
-def erase(
-    user: User, attribute: ID | None = None, scope: ID = "any", confirmed: bool = False
+async def erase(
+    request: Request,
+    user: User,
+    attribute: str | None = Query(None, min_length=1, max_length=80),
+    scope: ID = "any",
+    confirmed: bool = False,
 ):
     if not confirmed:
         failure(409, "CONFIRM_DELETE")
-    user.db.execute(
-        "update twiggy.memory_settings set generation=generation+1 where owner_id=%s",
-        (user.id,),
-    )
+    def _erase_sql():
+        user.db.execute(
+            """insert into twiggy.memory_settings(owner_id,enabled,generation) values(%s,true,1)
+            on conflict(owner_id) do update set generation=memory_settings.generation+1""",
+            (user.id,),
+        )
+        threads.forget_history(user.db, user.id)
+        if attribute:
+            user.db.execute(
+                "delete from twiggy.preference_facts where owner_id=%s and scope=%s and (attribute=%s or attribute like %s)",
+                (user.id, scope, attribute, attribute + ":%"),
+            )
+        else:
+            user.db.execute(
+                "delete from twiggy.preference_facts where owner_id=%s", (user.id,)
+            )
+            user.db.execute("delete from twiggy.episodes where owner_id=%s", (user.id,))
+
+    await run_in_threadpool(_erase_sql)
+    store = getattr(request.app.state, "memory_store", None) or memstore.default_runtime().store
     if attribute:
-        user.db.execute(
-            "delete from twiggy.preference_facts where owner_id=%s and scope=%s and attribute=%s",
-            (user.id, scope, attribute),
-        )
+        await memstore.erase_preferences(store, user.id, scope=scope, attribute=attribute)
     else:
-        user.db.execute(
-            "delete from twiggy.preference_facts where owner_id=%s", (user.id,)
-        )
-        user.db.execute("delete from twiggy.episodes where owner_id=%s", (user.id,))
+        await memstore.erase_preferences(store, user.id)
+        await memstore.erase_episodes(store, user.id)
+    await threads.erase(store, user.id)
     return {"deleted": True}
 
 
 async def execute(run):
     turn = run.turn
     status = "DONE"
+    graph = getattr(run.tools.app.state, "graph", None) or GRAPH
+    config = {
+        "configurable": {
+            "thread_id": memstore.thread_id_for(turn.owner, turn.body.conversation_id)
+        }
+    }
     try:
         async with asyncio.timeout(100):
-            reply = (await GRAPH.ainvoke({}, context=run))["answer"]
+            # One checkpoint per turn keeps round trips to a remote database low.
+            reply = (
+                await graph.ainvoke({}, config=config, context=run, durability="exit")
+            )["answer"]
     except ToolFailure as exc:
         code = exc.data["code"]
+        if code in ("ALLERGEN_CONFLICT", "BUDGET_EXCEEDED", "REPLACE_REQUIRED", "RESTAURANT_CLOSED", "DISH_UNAVAILABLE"):
+            turn.mismatch = {
+                "actions_taken": [code],
+                "situation": str(turn.stored_input)[:160],
+                "lesson": f"Blocked action due to {code.lower().replace('_', ' ')}",
+                "summary": f"Adjusted selection after {code.lower().replace('_', ' ')} check.",
+            }
         reply = {
-            "text": code.replace("_", " ").capitalize()
-            + ". Please review your selection.",
+            "text": voice.failure(code),
             "kind": "error",
             "code": code,
         }
         status = "FAILED"
     except InterruptedError:
         status = "STOPPED"
-        reply = {"kind": "stopped", "text": "Stopped before the next tool call."}
+        reply = {"kind": "stopped", "text": "Okay, I stopped there."}
     except Exception as exc:  # noqa: BLE001 - record uncertain writes even on SDK failures.
         turn.event("failure", error=type(exc).__name__)
         status = "UNKNOWN" if turn.operation else "FAILED"
         reply = {
             "kind": "error",
-            "text": "Check your cart and order history before retrying."
+            "text": "I lost the connection part way through. Please check your cart and orders before trying again."
             if turn.operation
-            else "I couldn't finish this request. Please try again.",
+            else "Sorry, I couldn't finish that. Please try again.",
         }
     output = await run_in_threadpool(turn.finish, reply, status)
+    if turn.committed_episode:
+        store = run.store or getattr(run.tools.app.state, "memory_store", None)
+        if store is not None and await run_in_threadpool(turn.still_enabled):
+            await episodic.save_episode(store, turn.owner, turn.committed_episode)
     if turn.queued:
         run.tools.app.state.memory_wake.set()
     return output
@@ -237,9 +291,18 @@ async def chat(
         HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
     ],
 ):
-    if not cred:
-        failure(401, "UNAUTHORIZED")
-    turn = Turn(pool(request), cred.credentials, body)
+    owner_id, bearer_token, via_cookie = await resolve_http_owner(request, cred)
+    mcp_token = bearer_token
+    if via_cookie:
+        def _load_delegated():
+            with pool(request).connection() as db:
+                grant = oauth.get_mcp_grant(db, owner_id)
+                return oauth.decrypt_token(grant["encrypted_token"]) if grant else None
+
+        mcp_token = await run_in_threadpool(_load_delegated)
+        if not mcp_token:
+            failure(403, "MCP_GRANT_REQUIRED")
+    turn = Turn(pool(request), bearer_token, body, owner_id=owner_id)
     old = await run_in_threadpool(turn.claim)
     if not old:
         if body.message:
@@ -249,7 +312,7 @@ async def chat(
                 duration_ms=round(1000 * (perf_counter() - turn.clock)),
             )
         task = asyncio.create_task(
-            execute(Run(turn, Commerce(request.app, cred.credentials, turn)))
+            execute(Run(turn, Commerce(request.app, mcp_token, turn)))
         )
         tasks.add(task)
         task.add_done_callback(tasks.discard)

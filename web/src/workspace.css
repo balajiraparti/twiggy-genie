@@ -209,3 +209,83 @@
     flex-shrink: 0;
   }
 }
+
+.chatThread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.botTurn {
+  max-width: 92%;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  border-top-left-radius: 4px;
+  background: var(--paper);
+}
+.botText {
+  margin: 0 0 10px;
+}
+.traceChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.chip {
+  background: var(--mint);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.cardList {
+  margin-top: 8px;
+}
+.tabBtn {
+  border: 0;
+  background: transparent;
+  padding: 12px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.memoryPanel {
+  margin-bottom: 6px;
+}
+.traceJson {
+  white-space: pre-wrap;
+  font-size: 12px;
+  margin: 8px 0 0;
+  opacity: 0.85;
+}
+.choices {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.choices li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.choices button {
+  margin: 0;
+  min-height: 44px;
+  padding: 6px 14px;
+}
+.choices .choice {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  justify-content: flex-start;
+  gap: 0 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}

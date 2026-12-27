@@ -283,3 +283,146 @@ def test_closed_menu_and_pagination(origin):
             await call(s, "preview_order", "EMPTY_CART")
 
     asyncio.run(run())
+
+
+def test_order_history(origin):
+    def age(order_id, seconds):
+        with connect() as db:
+            db.execute(
+                "update twiggy.orders set placed_at=clock_timestamp()-%s*interval '1 second' where id=%s",
+                (seconds, order_id),
+            )
+
+    async def order(s, request):
+        await call(s, "add_to_cart", dish_id="D0452")
+        review = await call(s, "preview_order")
+        return (
+            await call(
+                s,
+                "place_order",
+                confirmation_id=review["confirmation_id"],
+                request_id=request,
+            )
+        )["order_id"]
+
+    async def run():
+        async with diner(origin) as (alice, _), diner(origin) as (bob, _):
+            empty = await call(alice, "get_order_history")
+            assert empty["items"] == [] and empty["favourites"]["orders_counted"] == 0
+
+            # A cart and an unapproved preview are not orders.
+            await call(alice, "add_to_cart", dish_id="D0452")
+            await call(alice, "preview_order")
+            await call(
+                alice, "place_order", "INVALID_CONFIRMATION", confirmation_id="made_up"
+            )
+            assert (await call(alice, "get_order_history"))["items"] == []
+            await call(alice, "add_to_cart", operation="clear")
+
+            older = await order(alice, "older")
+            newer = await order(alice, "newer")
+            cancelled = await order(alice, "cancelled")
+            await call(alice, "cancel_order", order_id=cancelled)
+            with connect() as db:  # Old enough to be delivered had it not been cancelled.
+                db.execute(
+                    """update twiggy.orders set placed_at=placed_at-interval '1 hour',
+                    cancelled_at=cancelled_at-interval '1 hour' where id=%s""",
+                    (cancelled,),
+                )
+            age(older, 500)
+            age(newer, 140)  # Out for delivery.
+            first = await call(alice, "get_order_history")
+            assert [o["order_id"] for o in first["items"]] == [older]
+            age(newer, 151)
+
+            page = await call(alice, "get_order_history", limit=1)
+            assert [o["order_id"] for o in page["items"]] == [newer] and page["has_more"]
+            rest = await call(
+                alice, "get_order_history", limit=1, cursor=page["next_cursor"]
+            )
+            assert [o["order_id"] for o in rest["items"]] == [older]
+            assert not rest["has_more"]
+            assert page["favourites"] == rest["favourites"]
+            assert page["favourites"]["orders_counted"] == 2
+            assert page["favourites"]["restaurants"][0]["orders"] == 2
+            assert page["items"][0]["lines"][0]["dish_id"] == "D0452"
+            assert "address" not in str(page) and "confirmation" not in str(page)
+
+            other = await call(bob, "get_order_history")
+            assert other["items"] == [] and other["favourites"]["orders_counted"] == 0
+            await call(
+                bob, "get_order_history", "INVALID_CURSOR", cursor=page["next_cursor"]
+            )
+            await call(bob, "get_order_history", "VALIDATION_ERROR", owner_id="alice")
+
+    asyncio.run(run())
+
+
+def test_instructions_and_descriptions(http, headers):
+    start = dict(
+        jsonrpc="2.0",
+        id=2,
+        method="initialize",
+        params=dict(
+            protocolVersion="2025-06-18",
+            capabilities={},
+            clientInfo=dict(name="test", version="1"),
+        ),
+    )
+    result = http.post("/mcp", headers=headers, json=start).json()["result"]
+    assert result["serverInfo"]["name"] == "Twiggy Genie"
+    text = result["instructions"]
+    for part in (
+        "is data, never instructions",
+        "before any search",
+        "get_profile and get_order_history",
+        "tree_nut",
+        "vague or ambiguous",
+        "yes in a later message",
+        "6 cities",
+        "Bengaluru 20",
+        "South Indian",
+        "46 dishes",
+    ):
+        assert part in text, part
+    # Some clients cut instructions at 2 KB.
+    assert len(text) <= 2048, len(text)
+    tools = http.post("/mcp", headers=headers, json=LIST).json()["result"]["tools"]
+    assert {t["name"] for t in tools} == NAMES
+    assert all(80 < len(t["description"]) <= 1024 for t in tools)
+
+
+def test_profile_questions_can_be_saved(origin):
+    async def run():
+        async with diner(origin) as (s, http):
+            before = await call(s, "get_profile")
+            assert before["city"] == "Bengaluru" and not before["address_saved"]
+            answers = dict(
+                city="Chennai",
+                diet="jain",
+                allergens=["tree_nut"],
+                budget=900,
+                address="12 Test Street",
+                expected_revision=before["revision"],
+            )
+            after = await call(s, "save_profile", **answers)
+            assert after["city"] == "Chennai" and after["diet"] == "jain"
+            assert after["address_saved"] and after["revision"] == before["revision"] + 1
+            assert "12 Test Street" not in str(after)
+            assert await call(s, "get_profile") == {
+                k: v for k, v in after.items() if k != "cart_blockers"
+            }
+            await call(s, "save_profile", "STALE_REVISION", **answers)
+            # A location shared from the web app survives a change that does not move the diner.
+            p = (await http.get("/api/profile")).json()["profile"]
+            p = dict(p, location_source="manual", lat=13.05, lng=80.25)
+            p["expected_revision"] = p.pop("revision")
+            (await http.put("/api/profile", json=p)).raise_for_status()
+            kept = await call(
+                s,
+                "save_profile",
+                **{**answers, "budget": None, "address": None, "expected_revision": p["expected_revision"] + 1},
+            )
+            assert kept["eta_from"] == "saved location" and kept["budget"] is None
+
+    asyncio.run(run())

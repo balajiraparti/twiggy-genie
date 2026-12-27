@@ -1,0 +1,206 @@
+{
+ "case": {
+  "id": 9,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi"
+  },
+  "text": "jain food, gluten free",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "gluten"
+  },
+  "request": {
+   "goal": "order",
+   "diet": "jain",
+   "avoid": [
+    "gluten"
+   ]
+  }
+ },
+ "record": {
+  "turns": [
+   {
+    "sent": "jain food, gluten free",
+    "action": null,
+    "kind": "suggestions",
+    "text": "Rasmalai (Large) from Tiffin Darbar 63 fits your Jain, gluten‑free preference and is nicely sweet. You could also try Peanut Chikki or Fruit Custard, both also gluten‑free. Shall I add the Rasmalai (Large), or would you prefer another one?",
+    "code": null,
+    "stage": null,
+    "offered": [
+     "D1567",
+     "D1568",
+     "D1558"
+    ],
+    "cart_lines": [],
+    "ms": 2621,
+    "first_event_ms": 31,
+    "tools": [
+     {
+      "tool": "search_restaurants",
+      "outcome": "ok",
+      "ms": 223
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": [
+     {
+      "type": "screen_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 689,
+      "input_tokens": 373,
+      "output_tokens": 43
+     },
+     {
+      "type": "model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 648,
+      "input_tokens": 1803,
+      "output_tokens": 94
+     },
+     {
+      "type": "reply_model",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "outcome": "ok",
+      "duration_ms": 645,
+      "input_tokens": 690,
+      "output_tokens": 97
+     }
+    ]
+   },
+   {
+    "sent": null,
+    "action": "edit",
+    "kind": "cart",
+    "text": "Done, I added that. You have 1 × Rasmalai (Large) from Tiffin Darbar 63. Your cart now totals ₹187, arriving in about 34 minutes. Would you like to review and order, or add something else?",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1567",
+      "quantity": 1
+     }
+    ],
+    "ms": 428,
+    "first_event_ms": 112,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 105
+     },
+     {
+      "tool": "add_to_cart",
+      "outcome": "ok",
+      "ms": 114
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "preview",
+    "kind": "preview",
+    "text": "Here's your order: 1 × Rasmalai (Large) from Tiffin Darbar 63. The total is ₹187, arriving in about 34 minutes at Delhi demo address. Shall I place it? Say yes to confirm, or tell me what to change.",
+    "code": null,
+    "stage": "FIRST",
+    "offered": [],
+    "cart_lines": [
+     {
+      "dish_id": "D1567",
+      "quantity": 1
+     }
+    ],
+    "ms": 401,
+    "first_event_ms": 116,
+    "tools": [
+     {
+      "tool": "view_cart",
+      "outcome": "ok",
+      "ms": 107
+     },
+     {
+      "tool": "preview_order",
+      "outcome": "ok",
+      "ms": 125
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   },
+   {
+    "sent": null,
+    "action": "confirm",
+    "kind": "receipt",
+    "text": "Order placed for ₹187: 1 × Rasmalai (Large) from Tiffin Darbar 63. It should arrive in about 34 minutes. This is a simulated order, so nothing is charged.",
+    "code": null,
+    "stage": null,
+    "offered": [],
+    "cart_lines": [],
+    "ms": 432,
+    "first_event_ms": 98,
+    "tools": [
+     {
+      "tool": "place_order",
+      "outcome": "ok",
+      "ms": 237
+     }
+    ],
+    "verification": [
+     "accepted"
+    ],
+    "reranking": [],
+    "models": []
+   }
+  ],
+  "orders_before_consent": false,
+  "address_unchanged": true,
+  "receipt": {
+   "total": 187,
+   "eta_minutes": 34,
+   "lines": [
+    {
+     "dish_id": "D1567",
+     "quantity": 1
+    }
+   ]
+  },
+  "error": null
+ },
+ "score": {
+  "expectation": true,
+  "exercised": true,
+  "success": true,
+  "available": 82,
+  "violations": [],
+  "checks": {
+   "diet_ok": {
+    "passed": true,
+    "exercised": true
+   },
+   "no_allergen": {
+    "passed": true,
+    "exercised": true
+   }
+  }
+ }
+}

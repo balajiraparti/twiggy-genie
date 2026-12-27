@@ -1,6 +1,6 @@
 # Twiggy MCP | OAuth 2.1 design
 
-**Current boundary.** The [FastMCP implementation](MCP_SERVER.md) accepts only the opaque evaluator bearer. Interactive Auth0 grants and the issuer-specific controls below remain planned. The resource metadata publishes the header method and enabled scopes without advertising an authorization server.
+**Current boundary.** The [MCP endpoint](../backend/mcp_server.py) accepts evaluator bearers and issuer-signed OAuth tokens with the right audience and scopes. [Sign-in and grants](../backend/oauth.py) pass against a local provider. A real Auth0 tenant remains untested.
 
 [Architecture](../ARCHITECTURE.md) · [Streaming app](GENIE_STREAMING.md) · [Implementation plan](superpowers/plans/2026-12-22-twiggy-genie.md)
 
@@ -59,12 +59,14 @@ sequenceDiagram
 
 | Scope | Tools |
 |---|---|
+| profile:read | get_profile |
+| profile:write | save_profile |
 | catalog:read | search_restaurants, get_menu |
 | cart:read | view_cart |
 | cart:write | add_to_cart |
 | orders:preview | preview_order |
 | orders:place | place_order |
-| orders:read | track_order |
+| orders:read | track_order, get_order_history |
 | orders:cancel | cancel_order |
 
 Describe permissions in user language on consent. Start discovery with catalog:read. Request additional scopes at the relevant action or through an explicit ordering grant. Restrict tools/list to authorized tools and enforce again on tools/call. Return 401 for expired or invalid bearer credentials. Return 403 with insufficient_scope, required scope and resource metadata for missing permission. On renewed access restore the cart and recheck the active review before any mutation. Never auto-submit an outstanding purchase after login. Existing confirmation, budget and allergy policies apply independently of permissions.

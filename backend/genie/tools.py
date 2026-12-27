@@ -1,6 +1,7 @@
 """Use the official MCP client in-process. Bearer never leaves this ASGI application."""
 
 from contextlib import AsyncExitStack
+from copy import deepcopy
 from time import perf_counter
 from uuid import uuid4
 
@@ -25,6 +26,7 @@ class Commerce:
         self.token = token
         self.stack = AsyncExitStack()
         self.session = None
+        self.evidence = {}  # Last successful response per tool, private to this turn.
         self.calls = 0
         self.writes = 0
 
@@ -44,6 +46,11 @@ class Commerce:
         await self.session.initialize()
         self.names = {t.name for t in (await self.session.list_tools()).tools}
 
+    async def close(self):
+        """End the connection. A later step in the same turn opens a new one."""
+        stack, self.stack, self.session = self.stack, AsyncExitStack(), None
+        await stack.aclose()
+
     async def call(self, name, **args):
         if name not in TOOLS or self.calls >= 8:
             raise ToolFailure({"code": "TOOL_LIMIT"})
@@ -54,9 +61,11 @@ class Commerce:
         self.calls += 1
         key = None
         if not TOOLS[name].scope.endswith(":read"):
-            if self.writes:
-                raise ToolFailure({"code": "ONE_CHANGE_PER_TURN"})
-            self.writes += 1
+            # A review changes nothing the diner owns, so it may follow a cart edit.
+            if name != "preview_order":
+                if self.writes:
+                    raise ToolFailure({"code": "ONE_CHANGE_PER_TURN"})
+                self.writes += 1
             key = args["request_id"] = "genie_" + uuid4().hex
         await run_in_threadpool(self.turn.before_tool, key)
         start = perf_counter()
@@ -71,4 +80,5 @@ class Commerce:
         )
         if result.isError or not result.structuredContent:
             raise ToolFailure(data)
+        self.evidence[name] = deepcopy(data)
         return data

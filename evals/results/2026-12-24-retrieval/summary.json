@@ -1,0 +1,27 @@
+{
+ "finished": "2026-12-24 13:39 UTC",
+ "server": "http://127.0.0.1:8001",
+ "cases": 6,
+ "expectation": 6,
+ "expectation_exercised": 4,
+ "success": 6,
+ "violations": {},
+ "no_match_in_catalogue": 3,
+ "distinct_prompts": 6,
+ "mean_tool_calls": 2.0,
+ "mean_model_calls": 2.17,
+ "model_outcomes": {
+  "openai/gpt-oss-120b ok": 1,
+  "openai/gpt-oss-120b 429": 2,
+  "gemini-3.1-flash-lite 503": 3,
+  "openrouter/free unavailable": 2,
+  "gemini-3.1-flash-lite unavailable": 1,
+  "gemini-3.1-flash-lite ok": 4
+ },
+ "message_ms_mean": 19002,
+ "message_ms_p95": 73389,
+ "first_progress_ms_mean": 16,
+ "action_ms_p95": 265,
+ "cost_usd_total": 0.001739,
+ "cost_usd_mean": 0.00029
+}

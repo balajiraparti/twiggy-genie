@@ -1,0 +1,34 @@
+# Render blueprint: one always-on container for the web app, API, agent and MCP.
+# Values marked sync: false are typed into Render's dashboard and never stored in Git.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: 1c-2g # The free plan sleeps after 15 minutes and has 512 MB of memory.
+    region: singapore
+    healthCheckPath: /readyz
+    envVars:
+      - key: DATABASE_URL # Supabase session pooler URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ENABLE_EVAL_TOKENS
+        value: "true"
+      - key: ENABLE_GENIE
+        value: "true"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_API_KEY_BACKUP
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY_BACKUP
+        sync: false
+      - key: AUTH0_ISSUER # For example https://your-tenant.us.auth0.com
+        sync: false
+      - key: AUTH0_CLIENT_ID
+        sync: false
+      - key: AUTH0_CLIENT_SECRET
+        sync: false

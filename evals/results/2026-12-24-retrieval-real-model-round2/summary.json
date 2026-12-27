@@ -1,0 +1,25 @@
+{
+ "finished": "2026-12-24 13:46 UTC",
+ "server": "http://127.0.0.1:8001",
+ "cases": 4,
+ "expectation": 4,
+ "expectation_exercised": 2,
+ "success": 4,
+ "violations": {},
+ "no_match_in_catalogue": 3,
+ "distinct_prompts": 4,
+ "mean_tool_calls": 2.0,
+ "mean_model_calls": 3.0,
+ "model_outcomes": {
+  "gemini-3.1-flash-lite ok": 7,
+  "gemini-3.1-flash-lite unavailable": 3,
+  "openrouter/free unavailable": 1,
+  "openrouter/free 429": 1
+ },
+ "message_ms_mean": 11489,
+ "message_ms_p95": 25474,
+ "first_progress_ms_mean": 25,
+ "action_ms_p95": 494,
+ "cost_usd_total": 0.002986,
+ "cost_usd_mean": 0.000747
+}
