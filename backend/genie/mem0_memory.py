@@ -47,6 +47,11 @@ _HOME_RE = re.compile(r"\b(?:lives?|living|stays?|staying|resides?|moved)\s+(?:a
 _CLAUSE_RE = re.compile(r"(?<=[.!?;,])\s+|\s+\b(?:and|but)\b\s+", re.I)
 
 
+def _self_node(owner):
+    """The graph model names the diner's own node by the id, sometimes as "user_id:_<id>"."""
+    return r"(user[ _]?id[:_ ]*)?" + re.escape(str(owner).lower())
+
+
 def enabled():
     return os.getenv("MEM0_ENABLED", "").lower() == "true"
 
@@ -220,9 +225,8 @@ class SemanticMemory:
             log.warning("Mem0 graph read failed (%s)", type(exc).__name__)
             return []
 
-        # The graph model names the diner's own node by the id, sometimes as "user_id:_<id>".
         def words(name):
-            return "diner" if str(owner).lower() in name else name.replace("_", " ")
+            return "diner" if re.fullmatch(_self_node(owner), name) else name.replace("_", " ")
 
         return [
             f"{words(r['source'])} {words(r['relationship']).lower()} {words(r['target'])}"
@@ -285,11 +289,11 @@ class SemanticMemory:
             return
         texts = [t.lower() for t in self.profile(owner)]
         graph.graph.query(
-            # The diner's own node, however the model spelled it, is never pruned.
-            """MATCH (n {user_id: $user}) WHERE NOT n.name CONTAINS toLower($user)
+            # The diner's own node is never pruned, or every link would go with it.
+            """MATCH (n {user_id: $user}) WHERE NOT n.name =~ $self
                AND NOT any(t IN $texts WHERE t CONTAINS replace(n.name, '_', ' '))
                DETACH DELETE n""",
-            params={"user": str(owner), "texts": texts},
+            params={"user": str(owner), "self": _self_node(owner), "texts": texts},
         )
 
     def remember(self, owner, text, conversation_id, still_current=lambda: True):
