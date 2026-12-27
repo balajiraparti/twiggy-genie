@@ -26,6 +26,7 @@ RETRY_INIT_SECONDS = 300
 MAX_WAITING = 50
 RECALL_SECONDS = 3
 WRITE_WAIT_SECONDS = 20
+MODEL_TIMEOUT_MS = 30_000
 # Pinecone lists a change a few seconds late, so our own recent writes are laid over what it returns.
 SETTLE_SECONDS = 60
 
@@ -117,8 +118,20 @@ def _import_mem0():
     return mem0
 
 
+def _bounded(store):
+    """Mem0 sets no time limit, and one stuck model call would stall every later write."""
+    from google import genai
+    from google.genai import types
+
+    store.llm.client = genai.Client(
+        api_key=os.getenv("GOOGLE_API_KEY"),
+        http_options=types.HttpOptions(timeout=MODEL_TIMEOUT_MS),
+    )
+    return store
+
+
 def build_facts():
-    return _import_mem0().Memory.from_config(_config())
+    return _bounded(_import_mem0().Memory.from_config(_config()))
 
 
 def build_graph():
@@ -135,7 +148,7 @@ def build_graph():
             "database": os.getenv("NEO4J_DATABASE") or "neo4j",
         },
     }
-    return MemoryGraph(MemoryConfig(**_config(), graph_store=graph))
+    return _bounded(MemoryGraph(MemoryConfig(**_config(), graph_store=graph)))
 
 
 class SemanticMemory:
@@ -269,9 +282,12 @@ class SemanticMemory:
 
     def _add_to_graph(self, owner, sentences):
         graph = self._store("graph")
-        if graph and sentences:
+        if not graph or not sentences:
+            return
+        for _ in range(2):  # A slow model call is usually fine the second time.
             try:
                 graph.add("About me: " + "; ".join(sentences), {"user_id": str(owner)})
+                return
             except Exception as exc:  # noqa: BLE001 - facts are still saved.
                 log.warning("Mem0 graph write failed (%s)", type(exc).__name__)
 
