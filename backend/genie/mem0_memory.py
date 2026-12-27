@@ -26,7 +26,9 @@ RETRY_INIT_SECONDS = 300
 MAX_WAITING = 50
 RECALL_SECONDS = 3
 WRITE_WAIT_SECONDS = 20
-MODEL_TIMEOUT_MS = 60_000  # The free model has taken over 20 seconds a call.
+# The free model usually answers in 2 seconds, but some calls never come back.
+MODEL_TIMEOUT_MS = 20_000
+MODEL_ATTEMPTS = 3
 # Pinecone lists a change a few seconds late, so our own recent writes are laid over what it returns.
 SETTLE_SECONDS = 60
 
@@ -119,13 +121,16 @@ def _import_mem0():
 
 
 def _bounded(store):
-    """Mem0 sets no time limit, and one stuck model call would stall every later write."""
+    """Time limit and retries for Mem0's model calls, which it otherwise gives none."""
     from google import genai
     from google.genai import types
 
     store.llm.client = genai.Client(
         api_key=os.getenv("GOOGLE_API_KEY"),
-        http_options=types.HttpOptions(timeout=MODEL_TIMEOUT_MS),
+        http_options=types.HttpOptions(
+            timeout=MODEL_TIMEOUT_MS,
+            retry_options=types.HttpRetryOptions(attempts=MODEL_ATTEMPTS),
+        ),
     )
     return store
 
@@ -282,12 +287,9 @@ class SemanticMemory:
 
     def _add_to_graph(self, owner, sentences):
         graph = self._store("graph")
-        if not graph or not sentences:
-            return
-        for _ in range(2):  # A slow model call is usually fine the second time.
+        if graph and sentences:
             try:
                 graph.add("About me: " + "; ".join(sentences), {"user_id": str(owner)})
-                return
             except Exception as exc:  # noqa: BLE001 - facts are still saved.
                 log.warning("Mem0 graph write failed (%s)", type(exc).__name__)
 
@@ -322,15 +324,11 @@ class SemanticMemory:
             # Deletes share this thread, so only a later erase can have passed this check.
             if not store or not still_current():
                 return
-            add = lambda: store.add(  # noqa: E731
+            events = store.add(
                 text,
                 user_id=str(owner),
                 metadata={"conversation_id": str(conversation_id)},
             )["results"]
-            try:
-                events = add()
-            except Exception:  # noqa: BLE001 - a failed read of the message saved nothing.
-                events = add()
             saved, removed = [], False
             for event in events:
                 if event.get("event") == "DELETE":

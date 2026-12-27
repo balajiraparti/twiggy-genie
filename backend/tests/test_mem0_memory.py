@@ -285,21 +285,10 @@ def body(c, headers, message):
     return {"conversation_id": cid, "turn_id": uuid4().hex, "message": message}
 
 
-def test_model_calls_have_a_time_limit_and_the_graph_is_retried(monkeypatch, stores):
+def test_model_calls_have_a_time_limit_and_are_retried(monkeypatch):
     pytest.importorskip("google.genai")
     monkeypatch.setenv("GOOGLE_API_KEY", "not-a-real-key")
     store = mem0_memory._bounded(type("Store", (), {"llm": type("LLM", (), {})()})())
-    assert store.llm.client._api_client._http_options.timeout == mem0_memory.MODEL_TIMEOUT_MS
-
-    semantic, facts, graph = stores
-    add, tries = graph.add, []
-
-    def slow_once(text, filters):
-        tries.append(text)
-        if len(tries) == 1:
-            raise TimeoutError
-        add(text, filters)
-
-    graph.add = slow_once
-    learn(semantic, facts, "a", "I like dosa", ("ADD", "Likes dosa"))
-    assert graph.added == [("a", "About me: Likes dosa")]
+    options = store.llm.client._api_client._http_options
+    assert options.timeout == mem0_memory.MODEL_TIMEOUT_MS
+    assert options.retry_options.attempts == mem0_memory.MODEL_ATTEMPTS
