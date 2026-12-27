@@ -19,6 +19,28 @@ class ToolFailure(Exception):
         super().__init__(data["code"])
 
 
+def counted(n, word, plural=None):
+    return f"{n} {word if n == 1 else plural or word + 's'}"
+
+
+def summary(data):
+    """What a tool found, in a few words for the trace. Counts, totals and statuses only."""
+    if "lines" in data:
+        items = counted(sum(x.get("quantity", 1) for x in data["lines"]), "item")
+        total = data.get("total")
+        return f"{items}, ₹{total}" if data["lines"] and total is not None else items
+    if isinstance(data.get("dishes"), dict):
+        return counted(len(data["dishes"].get("items", [])), "dish", "dishes")
+    if isinstance(rows := data.get("items"), list):
+        if rows and "matching_dishes" in rows[0]:
+            n = sum(len(r["matching_dishes"]) for r in rows)
+            return f"{counted(n, 'dish', 'dishes')} at {counted(len(rows), 'restaurant')}"
+        return f"{len(rows)} found"
+    if isinstance(status := data.get("status"), str):
+        return status.lower().replace("_", " ")
+    return None
+
+
 class Commerce:
     def __init__(self, app, token, turn):
         self.turn = turn
@@ -77,6 +99,7 @@ class Commerce:
             tool=name,
             outcome=data.get("code", "ok"),
             duration_ms=int(1000 * (perf_counter() - start)),
+            summary=None if result.isError else summary(data),
         )
         if result.isError or not result.structuredContent:
             raise ToolFailure(data)

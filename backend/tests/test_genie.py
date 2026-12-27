@@ -631,3 +631,26 @@ def test_provider_token_usage():
         {"usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 3, "thoughtsTokenCount": 2}}
     ) == {"input_tokens": 9, "output_tokens": 5}
     assert providers.token_usage({}) == {}
+
+
+def test_reply_streams_after_the_check(app):
+    from backend.genie.__main__ import events
+
+    h = user(app)
+    cid = start(app, h)
+    body = {"conversation_id": cid, "turn_id": "stream", "message": "menu R019"}
+    sse = {**h, "accept": "text/event-stream"}
+    frames = list(events(app.post("/api/chat", headers=sse, json=body).iter_lines()))
+    deltas = [f["text"] for f in frames if f.get("type") == "text_delta"]
+    assert len(deltas) > 1
+    assert "".join(deltas) == frames[-1]["text"]
+    # The words come after the last tool step, and are not kept as activity.
+    kinds = [f.get("type") for f in frames]
+    assert kinds.index("text_delta") > max(i for i, k in enumerate(kinds) if k == "tool_finished")
+    done = next(f for f in frames if f.get("type") == "tool_finished")
+    assert done["summary"]
+    assert "text_delta" not in app.get(f"/api/conversations/{cid}/activity", headers=h).text
+    # A plain JSON client, and a repeated turn, get the same reply in one piece.
+    assert app.post("/api/chat", headers=h, json=body).json() == frames[-1]
+    repeat = list(events(app.post("/api/chat", headers=sse, json=body).iter_lines()))
+    assert repeat == [frames[-1]]

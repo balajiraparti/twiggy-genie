@@ -208,16 +208,23 @@
 .botText {
   margin: 0 0 10px;
 }
-.traceChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.trace {
   margin-bottom: 10px;
+  font-size: 0.85rem;
 }
-.chip {
+.trace summary {
+  cursor: pointer;
+}
+.trace ol {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.trace li {
   background: var(--mint);
-  padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 8px;
+  padding: 3px 10px;
+  margin-bottom: 4px;
+  width: fit-content;
 }
 .cardList {
   margin-top: 8px;

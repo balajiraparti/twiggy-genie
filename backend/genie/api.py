@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import re
 from time import perf_counter
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -291,6 +292,12 @@ async def execute(run):
 tasks = set()
 
 
+def pieces(text):
+    """A reply cut into runs of two words. Joined, they give the text back unchanged."""
+    words = re.findall(r"\S+\s*|\s+", text)
+    return ["".join(words[i : i + 2]) for i in range(0, len(words), 2)]
+
+
 @router.post("/chat")
 async def chat(
     request: Request,
@@ -338,7 +345,13 @@ async def chat(
                 if task.done():
                     break
                 await asyncio.wait([task], timeout=0.1)
-        yield f"event: done\ndata: {json.dumps(old or task.result())}\n\n"
+        reply = old or task.result()
+        if not old:
+            # Only finished wording is streamed: every check in voice.py has already run.
+            for piece in pieces(reply["text"]):
+                delta = {"type": "text_delta", "turn_id": body.turn_id, "text": piece}
+                yield f"event: text_delta\ndata: {json.dumps(delta)}\n\n"
+        yield f"event: done\ndata: {json.dumps(reply)}\n\n"
 
     return StreamingResponse(
         stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"}

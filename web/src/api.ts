@@ -392,6 +392,7 @@ export async function streamChatApi(
     action?: Record<string, unknown>;
   },
   onEvent: (ev: TraceEventApi) => void,
+  onText: (piece: string) => void,
 ): Promise<ChatResponseApi> {
   const resp = await fetch("/api/chat", {
     method: "POST",
@@ -416,6 +417,7 @@ export async function streamChatApi(
   const decoder = new TextDecoder();
   let buffer = "";
   let donePayload: ChatResponseApi | null = null;
+  let revealBy = 0;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -427,7 +429,14 @@ export async function streamChatApi(
       for (const line of chunk.split("\n")) {
         if (!line.startsWith("data: ")) continue;
         const payload = JSON.parse(line.slice(6));
-        if ("type" in payload) {
+        if (payload.type === "text_delta") {
+          onText(payload.text);
+          // The pieces can land together. Pause so they can be read, for a second at most.
+          // Hidden tabs slow timers down, so they get the text at once.
+          revealBy ||= Date.now() + 1000;
+          if (!document.hidden && Date.now() < revealBy)
+            await new Promise((done) => setTimeout(done, 30));
+        } else if ("type" in payload) {
           onEvent(payload as TraceEventApi);
         } else {
           donePayload = payload as ChatResponseApi;

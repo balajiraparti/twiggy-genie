@@ -2,6 +2,10 @@
 
 [Product requirements](../PRD.md) · [System design](../ARCHITECTURE.md) · [Implementation plan](superpowers/plans/2026-12-22-twiggy-genie.md)
 
+## Built so far
+
+`POST /api/chat` with `Accept: text/event-stream` sends tool, model and decision events as they happen. When the turn ends it sends the reply as `text_delta` events, then `done` with the full reply. Wording is streamed only after the checks in [voice.py](../backend/genie/voice.py), so the model's own tokens are never forwarded. `tool_finished` carries a short `summary` of counts, totals or order status. Chat shows these as [plain steps](../web/src/Trace.tsx), and Activity keeps the raw events. The sections below are the original design and go further than this.
+
 ## What the diner sees
 
 A message appears immediately. A short activity row shows the work actually in progress. Suggestions arrive with price, dietary facts and estimated time. A committed change updates the cart while the assistant is still composing the reply. Review and purchase remain separate actions. The [Activity tab](ACTIVITY_TAB.md) owns detailed logs. Both tabs share the stream and the live cart.

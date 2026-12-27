@@ -22,6 +22,9 @@ test("demo account orders, tracks and cancels against the real API", async ({
   await ask(p, "Find spicy rice under 300");
   const add = p.getByRole("button", { name: "Add", exact: true });
   await expect(add).toHaveCount(3);
+  // Each reply keeps a readable trace of its tool calls, folded once the turn ends.
+  await p.getByText(/What I did/).first().click();
+  await expect(p.getByText(/Searched open restaurants · .+ at .+ · /)).toBeVisible();
   await add.first().click();
   await expect(p.getByText(/Your cart now totals ₹\d+/)).toBeVisible();
 

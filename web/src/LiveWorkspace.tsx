@@ -35,6 +35,7 @@ import {
 } from "./api";
 import { Orders } from "./Orders";
 import { VoiceButton } from "./VoiceButton";
+import { Trace } from "./Trace";
 import { go } from "./main";
 
 type ChatMessage = {
@@ -47,23 +48,6 @@ type ChatMessage = {
   needsGrant?: boolean;
   retry?: () => void;
 };
-
-function traceBadge(ev: TraceEventApi): string | null {
-  if (ev.type === "greeting") return ev.text || "Thinking…";
-  if (["screen_model", "model", "verifier_model", "reply_model"].includes(ev.type))
-    return `${ev.provider || "model"} (${ev.outcome || ""})`;
-  if (ev.type === "tool_started") return `Running ${ev.tool || "tool"}…`;
-  if (ev.type === "tool_finished")
-    return `${ev.tool || "tool"}: ${ev.outcome || "ok"}`;
-  if (ev.type === "search_step")
-    return `Search try ${ev.attempt}: ${ev.note || ev.outcome}`;
-  if (ev.type === "verification")
-    return `Check ${ev.round ?? 1}: ${ev.outcome === "retry" ? "search again" : ev.outcome}${ev.note ? ` (${String(ev.note).replace(/_/g, " ")})` : ""}`;
-  if (ev.type === "reranking") return `Ranking: ${ev.outcome}`;
-  if (ev.type === "retrieval" && ev.stages_ms)
-    return `Memory recall (${ev.facts ?? 0} tastes, ${ev.episodes ?? 0} episodes)`;
-  return null;
-}
 
 function decisionActionFor(
   resp: ChatResponseApi,
@@ -294,6 +278,7 @@ export function LiveWorkspace({
       { id: userMsgId, role: "user", text: label },
       { id: botMsgId, role: "assistant", text: "Thinking…", trace: [], streaming: true },
     ]);
+    let said = "";
     try {
       const result = await streamChatApi(
         session.token,
@@ -310,6 +295,15 @@ export function LiveWorkspace({
                 : m,
             ),
           );
+        },
+        (piece) => {
+          const first = !said;
+          said += piece;
+          const text = said;
+          setMessages((prev) =>
+            prev.map((m) => (m.id === botMsgId ? { ...m, text } : m)),
+          );
+          if (first) feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
         },
       );
       setMessages((prev) =>
@@ -662,18 +656,12 @@ export function LiveWorkspace({
                         Try again
                       </button>
                     )}
-                    {m.streaming && m.trace && m.trace.length > 0 && (
-                      <div className="traceChips">
-                        {m.trace
-                          .map(traceBadge)
-                          .filter(Boolean)
-                          .map((lbl, i) => (
-                            <small key={i} className="chip">
-                              {lbl}
-                            </small>
-                          ))}
-                      </div>
-                    )}
+                    <Trace
+                      events={
+                        m.trace || activity.filter((e) => `a-${e.turn_id}` === m.id)
+                      }
+                      live={m.streaming}
+                    />
                     {m.response?.suggestions && isLatestBot && (
                       <ul className="choices">
                         {m.response.suggestions.map((s) => (
@@ -944,7 +932,10 @@ export function LiveWorkspace({
                   aria-label="Stop"
                   className="danger"
                   onClick={() =>
-                    stopTurnApi(session.token, session.conversationId, busyTurnId)
+                    // The turn may have just finished while its reply is still appearing.
+                    stopTurnApi(session.token, session.conversationId, busyTurnId).catch(
+                      () => {},
+                    )
                   }
                 >
                   <Square size={16} />
