@@ -230,6 +230,7 @@ The [API guide](docs/API_DESIGN.md) describes requests and errors. The [database
 | 2026-12-27 | Claude Code made the saved budget a firm limit on recommendations and cart changes, moved chat checkpoints to MongoDB and added a budget check to the verifier. | 202 backend tests, 22 browser journeys and four real-model conversations passed, with the limits noted in PROJECT_STATUS.md. |
 | 2026-12-27 | Claude Code polished the web screens for desktop and mobile with the ui-ux-pro-max design guidance. | Web build, 18 mocked browser checks and 22 browser journeys passed with a scripted model. Before and after screenshots compared. |
 | 2026-12-27 | Claude Code added the optional Mem0 memory with Pinecone and Neo4j. | 212 tests passed; checked with made-up diners against the real stores and in the local app. |
+| 2026-12-27 | Claude Code streamed replies after their wording checks and added a plain-language tool trace under each message. | 227 backend and evaluation tests, 22 browser journeys with a scripted model and 18 mocked browser checks passed locally. |
 
 ## Evaluate Genie
 
