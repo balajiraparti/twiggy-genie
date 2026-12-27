@@ -18,6 +18,8 @@ os.environ.setdefault("RESTAURANT_CLOCK", "19:00")
 os.environ["GEOCODE_ADDRESSES"] = "false"
 # Tests keep checkpoints in their own database, never in the MongoDB named in .env.
 os.environ["MONGODB_URI"] = ""
+# Tests never write to the real Pinecone or Neo4j.
+os.environ["MEM0_ENABLED"] = ""
 
 
 @pytest.fixture(scope="module")

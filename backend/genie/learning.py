@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 
-from . import episodic, memory, memstore, providers, threads
+from . import episodic, mem0_memory, memory, memstore, providers, threads
 
 log = logging.getLogger(__name__)
 
@@ -166,6 +166,18 @@ def _episode_evidence(db, ids, ep_row, choices):
     return meta, allowed_dishes, allowed_restaurants, allowed_amounts
 
 
+def placed_order(db, ids):
+    """This turn's own order, unless it was cancelled."""
+    return db.execute(
+        """select r.name as restaurant,
+                  array(select l->>'name' from jsonb_array_elements(o.receipt->'lines') l) as dishes
+           from twiggy.episodes e join twiggy.orders o on o.owner_id=e.owner_id and o.id=e.order_id
+           join twiggy.restaurants r on r.id=o.restaurant_id
+           where e.owner_id=%s and e.conversation_id=%s and e.turn_id=%s and o.cancelled_at is null""",
+        ids,
+    ).fetchone()
+
+
 def take(pool, extract):
     with pool.connection() as db:
         job = db.execute(
@@ -194,6 +206,8 @@ def take(pool, extract):
         elif job["kind"] == "order":
             job["context"]["meals"] = repeated(db, ids, job["generation"])
             job["skip"] = not job["context"]["meals"]
+            if mem0_memory.enabled():
+                job["order"] = placed_order(db, ids)
         else:
             # Resolve "I love that one" against the previous visible selection only.
             previous = db.execute(
@@ -233,6 +247,7 @@ def finish(pool, job, result, events):
         }
         if not current or job.get("skip"):
             db.execute("delete from twiggy.memory_jobs where " + key, args)
+            job["settled"] = current
             return
         if not result and job["attempts"] < MAX_ATTEMPTS:
             db.execute(
@@ -348,6 +363,7 @@ def finish(pool, job, result, events):
             (Jsonb([event]), *ids),
         )
         db.execute("delete from twiggy.memory_jobs where " + key, args)
+        job["settled"] = True
 
 
 def _still_same_generation(pool, owner_id, expected_generation) -> bool:
@@ -381,6 +397,25 @@ async def _sync_store_writes(pool, job, runtime: memstore.MemoryRuntime | None):
         await memstore.erase_episodes(store, owner_id)
 
 
+def _remember_in_mem0(pool, job):
+    """Hand a finished job to Mem0, which works on its own thread."""
+    semantic = mem0_memory.get()
+    if not semantic or not job.get("settled"):
+        return
+    owner_id, conversation_id = job["ids"][0], job["ids"][1]
+
+    def still_current():
+        return _still_same_generation(pool, owner_id, job["generation"])
+
+    if job["kind"] == "extract" and job["text"]:
+        semantic.remember(owner_id, job["text"], conversation_id, still_current)
+    elif job["kind"] == "order" and job.get("order"):
+        order = job["order"]
+        semantic.remember_order(
+            owner_id, order["dishes"], order["restaurant"], conversation_id, still_current
+        )
+
+
 async def process(pool, extract, runtime: memstore.MemoryRuntime | None = None):
     job = await run_in_threadpool(take, pool, extract)
     if not job:
@@ -398,6 +433,7 @@ async def process(pool, extract, runtime: memstore.MemoryRuntime | None = None):
         )
     await run_in_threadpool(finish, pool, job, result, events)
     await _sync_store_writes(pool, job, runtime)
+    _remember_in_mem0(pool, job)
     return True
 
 

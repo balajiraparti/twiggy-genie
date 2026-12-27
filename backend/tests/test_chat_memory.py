@@ -11,7 +11,7 @@ from test_genie import app, user  # noqa: F401 - shared fixture
 
 
 def script(monkeypatch, *, summary="The diner asked for spicy food."):
-    seen = {"tasks": [], "past_chats": []}
+    seen = {"tasks": [], "past_chats": [], "about_diner": []}
 
     async def model(client, name, prompt, *args):
         data = json.loads(prompt)
@@ -27,6 +27,7 @@ def script(monkeypatch, *, summary="The diner asked for spicy food."):
                 )
             return learning.Episode(highlights=[])
         seen["past_chats"].append(data["food_context"].get("past_chats"))
+        seen["about_diner"].append(data["food_context"].get("about_diner"))
         # The planner sees a search and raises no preference signal.
         return providers.Plan(intent="search", query="rice")
 

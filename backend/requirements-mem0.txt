@@ -1,0 +1,10 @@
+# Only for the optional Mem0 semantic memory (MEM0_ENABLED=true). Not part of the deployed image.
+# Mem0 1.0.x is the last line with a Neo4j graph; 2.x removed it.
+mem0ai==1.0.11
+pinecone==11.1.0
+neo4j==6.4.1
+langchain-neo4j==0.11.0
+rank-bm25==0.2.2
+google-genai==3.12.0
+openai==2.54.0
+protobuf>=5.29.6,<7

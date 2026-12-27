@@ -23,7 +23,7 @@ from . import transcribe
 from .catalog import router as catalogue
 from .db import database_url, dict_row
 from .genie import graph as genie_graph
-from .genie import memstore, providers, ranking, safety
+from .genie import mem0_memory, memstore, providers, ranking, safety
 from .genie.api import router as genie
 from .genie.learning import worker
 from .mcp_server import Transport, create_server, metadata
@@ -88,6 +88,8 @@ async def lifespan(app):
     if os.getenv("ENABLE_GENIE") == "true":
         app.state.warming = True
         workers.append(asyncio.create_task(warm(app, memory_runtime.embeddings)))
+    if semantic := mem0_memory.get():
+        semantic.start()  # Connects on its own thread, so startup does not wait.
     try:
         server = create_server()
         app.state.mcp_server = server
@@ -101,6 +103,8 @@ async def lifespan(app):
         if workers:
             await asyncio.gather(*workers, return_exceptions=True)
         await memory_runtime.close()
+        if semantic:
+            semantic.close()
         if pool:
             pool.close()
 

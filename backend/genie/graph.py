@@ -16,7 +16,7 @@ from langgraph.store.base import BaseStore
 from starlette.concurrency import run_in_threadpool
 
 from .. import food
-from . import episodic, memory, memstore, providers, safety, threads, verification, voice
+from . import episodic, mem0_memory, memory, memstore, providers, safety, threads, verification, voice
 from .discovery import constraints, discover, filters, options, reply, suits
 from .providers import CommandAction
 from .tools import ToolFailure
@@ -53,6 +53,7 @@ class Run:
         self.facts = []
         self.episodes = []
         self.chats = []
+        self.about = []  # What Mem0 knows that bears on this message.
         self.cart_now = None
         self.pending = self.work.get("pending")
         self.action = turn.body.action
@@ -185,6 +186,13 @@ class Run:
                 cleaned = re.sub(r"\bpreferences?\b", "", cleaned).strip()
                 target = cleaned
             removed = await run_in_threadpool(self.turn.forget_facts, target, scope)
+            extra, stuck = [], False
+            if semantic := mem0_memory.get():
+                # A taste forgotten here must not live on in Mem0, under either wording.
+                words = [w for r in removed for w in mem0_memory.terms_for(r["attribute"])]
+                words += [target] if target else []
+                extra = await run_in_threadpool(semantic.forget, self.turn.owner, words)
+                stuck, extra = extra is None, extra or []
             if removed:
                 # Summaries of earlier chats could still mention the forgotten taste.
                 await run_in_threadpool(self.turn.forget_history)
@@ -200,8 +208,12 @@ class Run:
             msg = (
                 f"Done, I've forgotten that you mentioned {voice.join(r['value'] for r in removed)}."
                 if removed
+                else "Done, I've forgotten that."
+                if extra
                 else "I don't have a saved taste like that, so there was nothing to forget."
             )
+            if stuck:
+                msg += " I couldn't reach my extended memory just now, so please ask me again later."
             return reply(
                 msg,
                 "memory",
@@ -221,6 +233,10 @@ class Run:
                 if rows
                 else "I haven't saved any of your tastes yet."
             )
+            if (semantic := mem0_memory.get()) and self.turn.settings["enabled"]:
+                noted = await semantic.read(semantic.profile, self.turn.owner)
+                if noted:
+                    lead += " I've also noted: " + "; ".join(noted[:6]) + "."
             if pending:
                 lead += " I'm still working through something you told me recently."
             return reply(
@@ -1144,6 +1160,12 @@ async def hydrate(state: State, runtime: Runtime[Run]):
         timings["episodes"] = round(1000 * (perf_counter() - before))
         return res
 
+    async def load_about():
+        semantic = mem0_memory.get()
+        if not enabled_now or not semantic:
+            return []
+        return await semantic.read(semantic.recall, t.owner, safety.normalize(t.body.message or ""))
+
     async def load_chats():
         if not enabled_now or r.store is None:
             return []
@@ -1156,11 +1178,11 @@ async def hydrate(state: State, runtime: Runtime[Run]):
         {k: x[k] for k in ("dish_id", "name", "quantity", "spice_level")} for x in now["lines"]
     ]
 
-    (_, backfilled), r.facts, r.episodes, r.chats = await asyncio.gather(
-        load_history(), load_recall(), load_episodes(), load_chats()
+    (_, backfilled), r.facts, r.episodes, r.chats, r.about = await asyncio.gather(
+        load_history(), load_recall(), load_episodes(), load_chats(), load_about()
     )
     if t.settings["enabled"] and not await run_in_threadpool(t.still_enabled):
-        r.facts, r.episodes, r.chats = [], [], []
+        r.facts, r.episodes, r.chats, r.about = [], [], [], []
 
     t.event(
         "retrieval",
@@ -1170,6 +1192,7 @@ async def hydrate(state: State, runtime: Runtime[Run]):
         facts=len(r.facts),
         episodes=len(r.episodes),
         chats=len(r.chats),
+        **({"about": len(r.about)} if r.about else {}),
     )
     return {"messages": [*removals, *backfilled, current]}
 
@@ -1234,6 +1257,7 @@ async def orchestrate(state: State, runtime: Runtime[Run]):
                 for e in r.episodes
             ],
             **({"past_chats": r.chats} if r.chats else {}),
+            **({"about_diner": r.about} if r.about else {}),
         }
         events = []
         prompt_text = safety.normalize(t.body.message or "")

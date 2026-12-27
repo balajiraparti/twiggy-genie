@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from .. import oauth
 from ..common import User, failure, pool, resolve_http_owner
 from ..models import ID, Command
-from . import episodic, memory, memstore, threads, voice
+from . import episodic, mem0_memory, memory, memstore, threads, voice
 from .graph import GRAPH, Run
 from .providers import CommandAction
 from .store import Turn, owned
@@ -146,6 +146,9 @@ async def delete(request: Request, user: User, cid: UUID, confirmed: bool = Fals
     store = getattr(request.app.state, "memory_store", None) or memstore.default_runtime().store
     checkpointer = getattr(request.app.state, "checkpointer", None) or memstore.default_runtime().checkpointer
     await memstore.erase_conversation(store, checkpointer, user.id, cid)
+    if semantic := mem0_memory.get():
+        # The chat is already gone, so a Mem0 outage is only logged, not reported as a failure.
+        await run_in_threadpool(semantic.forget, user.id, conversation_id=cid)
     return {"deleted": True}
 
 
@@ -225,6 +228,11 @@ async def erase(
         await memstore.erase_preferences(store, user.id)
         await memstore.erase_episodes(store, user.id)
     await threads.erase(store, user.id)
+    if semantic := mem0_memory.get():
+        words = mem0_memory.terms_for(attribute) if attribute else None
+        if await run_in_threadpool(semantic.forget, user.id, words) is None:
+            # Everything else is erased; asking again is safe and finishes the job.
+            failure(503, "MEMORY_PARTLY_ERASED")
     return {"deleted": True}
 
 
