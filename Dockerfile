@@ -12,6 +12,10 @@ RUN useradd --create-home app && install -d -o app /app
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
+# Optional Mem0 memory, off unless MEM0_ENABLED=true. A second step on purpose:
+# it needs an older tenacity than requirements.txt pins.
+COPY backend/requirements-mem0.txt backend/requirements-mem0.txt
+RUN pip install --no-cache-dir -r backend/requirements-mem0.txt
 USER app
 # Fetch the embedding model now, so a restart never depends on the model host.
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2', device='cpu')"
